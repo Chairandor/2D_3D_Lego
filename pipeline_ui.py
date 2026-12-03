@@ -2714,7 +2714,7 @@ def main() -> None:
         with ThreadingHTTPServer(("127.0.0.1", args.port), handler) as server:
             url = f"http://127.0.0.1:{server.server_port}"
             if args.mode == 'architecture':
-                url += '/#architecture'
+                url += '/?mode=architecture'
             elif args.mode:
                 url += '?mode=' + args.mode
             print(f"Pipeline UI: {url}", flush=True)

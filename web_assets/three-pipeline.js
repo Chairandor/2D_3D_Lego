@@ -29,12 +29,20 @@ function baseName(value){return String(value||'').replaceAll('\\','/').split('/'
 function setMode(mode) {
     const modes = {image: ['imageWorkflow', 'mode2dButton'], '3d': ['threeWorkflow', 'mode3dButton'],
         scene: ['sceneWorkflow', 'modeSceneButton'], ar: ['arucoWorkflow', 'modeArButton']};
+    if ($('arch-tab-building')) modes.architecture = ['arch-workspace', 'arch-tab-building'];
     if (!Object.hasOwn(modes, mode)) mode = 'image';
     window.uiMode = mode;
     localStorage.setItem('pipelineMode', mode);
+    const url = new URL(location.href);
+    if (url.hash === '#architecture') url.hash = '';
+    if (mode === 'architecture') url.searchParams.set('mode', mode);
+    else if (url.searchParams.get('mode') === 'architecture') url.searchParams.delete('mode');
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
     for (const [key, [panel, button]] of Object.entries(modes)) {
         $(panel).hidden = key !== mode;
         $(button).classList.toggle('active', key === mode);
+        if (key === mode) $(button).setAttribute('aria-current', 'page');
+        else $(button).removeAttribute('aria-current');
     }
     document.querySelector('.assistant-launch').hidden = mode !== 'image';
     if (mode !== 'image') {
@@ -50,6 +58,7 @@ function setMode(mode) {
 }
 window.setPipelineMode=setMode;
 $('modeSceneButton').addEventListener('click',()=>setMode('scene'));
+$('arch-tab-building')?.addEventListener('click',()=>setMode('architecture'));
 $('mode3dButton').addEventListener('click',()=>setMode('3d'));$('mode2dButton').addEventListener('click',()=>setMode('image'));
 
 export class Viewport{
@@ -525,8 +534,10 @@ try {
     configFlow();
     configureExamples();
     if (!bootstrap.core_available) message('请配置三维处理模块 LEGOLIZER_ROOT 与 PROCESSING3D_PYTHON', true);
-    const mode = new URLSearchParams(location.search).get('mode') || localStorage.getItem('pipelineMode')
-        || document.body.dataset.defaultMode || 'image';
+    const requested = location.hash === '#architecture' ? 'architecture' : new URLSearchParams(location.search).get('mode');
+    const defaultMode = document.body.dataset.defaultMode;
+    const mode = window.uiMode || requested || (defaultMode === 'architecture' ? defaultMode : localStorage.getItem('pipelineMode'))
+        || defaultMode || 'image';
     setMode(mode);
     updateControls();
     if (window.uiMode === '3d') {

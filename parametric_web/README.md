@@ -28,14 +28,14 @@ PARAMETRIC_VISION_TIMEOUT=150
 python pipeline_ui.py --mode architecture
 ```
 
-主工作台默认位于 `http://127.0.0.1:7865/#architecture`。也可运行 `python -m parametric_web.server --port 7876` 在指定端口启动集成工作台。对于其他部署位置，可使用独立启动器的 `--env-file`、`--jobs-dir` 和 `--demo-root`。
+主工作台默认位于 `http://127.0.0.1:7865/?mode=architecture`。也可运行 `python -m parametric_web.server --port 7876` 在指定端口启动集成工作台。对于其他部署位置，可使用独立启动器的 `--env-file`、`--jobs-dir` 和 `--demo-root`。指定工作台目录时，请使用包含本版导航的代码。
 
 ## 从照片到积木
 
 1. 视觉 Agent 在 `vision.py` 中读取当前照片，记录可见体块、屋顶、视角、层数、前廊和材质。若能从浅色或透明背景中分离单个主体，`silhouette.py` 还会测量投影宽高比和轮廓线。可下载 `observations.json` 核对。
 2. 常规建筑使用 `blocks` 模型族。Agent 将照片写成 `photo-design.json`，以相对尺度描述平面范围、前后错落、檐高、屋顶朝向、门窗和前廊。`photo_plan.py` 将这些比例换算成整粒积木与薄板高度，检查屋顶窗与坡面接触、入口与台阶位置及零件规格。对于两侧斜格栅围合中央中庭的建筑，Agent 可直接编写 `louver_atrium` 的宽高、开口和格栅参数。
 3. 常规建筑先根据候选参数搭建并渲染。Agent 对照原照和渲染结果，最多修正两轮设计。最终外形仍有明显偏差时，网页会显示「预览仍有差异」和具体理由。比对记录保存为 `visual-review.json`。
-4. `builder.py` 用最终的 `parameters.json` 生成 LDraw 零件位姿；MPD、GLB 和 BOM 使用同一份零件记录。预览默认正视，拖动可旋转，滚轮可缩放。单张照片无法确定的背面和进深由 Agent 估计，数字模型的连接与承重仍需实搭验证。
+4. `builder.py` 用最终的 `parameters.json` 生成 LDraw 零件位姿；MPD、GLB 和 BOM 使用同一份零件记录。网页用图片线的 LEGO 查看器加载 MPD，可自动旋转、拖动和滚轮缩放。无法显示三维预览时可查看正面投影。单张照片无法确定的背面和进深由 Agent 估计，数字模型的连接与承重仍需实搭验证。
 
 ## 任务与接口
 

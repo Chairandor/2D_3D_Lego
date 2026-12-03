@@ -134,6 +134,7 @@ async function createView(element) {
   } catch (error) {
     element.dataset.failed = '1';
     element.textContent = '当前浏览器无法显示 3D 预览，请下载模型查看';
+    element.dispatchEvent(new Event('model-preview-error'));
     return;
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -195,6 +196,7 @@ async function createView(element) {
     fitCamera(view);
     loading.remove();
     startView(view);
+    element.dispatchEvent(new Event('model-preview-ready'));
   } catch (error) {
     if (view.disposed) return;
     console.error('3D preview failed', error);
@@ -203,6 +205,7 @@ async function createView(element) {
     element.textContent = ['mpd', 'ldr'].includes(element.dataset.modelFormat)
       ? 'LEGO 预览失败，请检查零件库；仍可下载模型'
       : '3D 预览加载失败，可下载模型查看';
+    element.dispatchEvent(new Event('model-preview-error'));
   }
 }
 
@@ -235,6 +238,11 @@ window.unmountModelPreview = (element) => {
   observer.unobserve(element);
   disposeView(element);
   observed.delete(element);
+};
+
+window.resetModelPreview = (element) => {
+  const view = views.get(element);
+  if (view?.model) fitCamera(view);
 };
 
 window.setModelPreviewRotation = (element, rotation) => {

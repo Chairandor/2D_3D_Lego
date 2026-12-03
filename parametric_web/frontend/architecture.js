@@ -7,8 +7,6 @@
   let selectedImage = null;
   let jobId = null;
   let jobSource = null;
-  let view = null;
-  let generation = 0;
   const apiRoot = '/api/architecture';
   const statusMessages = {
     queued: '已排队，等待处理。', analyzing: '正在识别照片中的建筑。',
@@ -18,13 +16,15 @@
   };
 
   function setStatus(message, state = '') {
-    el('status').textContent = message;
-    el('status').dataset.state = state;
+    const status = el('status');
+    status.textContent = message;
+    status.className = state === 'failed' ? 'notice error' : state === 'idle' ? 'empty' : 'hint';
   }
   function toggleControls() {
     el('submit').disabled = busy || !configured || !selectedImage;
     el('retry').disabled = busy || !configured;
     el('photo').disabled = busy;
+    el('choose').disabled = busy;
     const hasFile = el('photo').files.length > 0;
     el('clear').hidden = !hasFile;
     el('clear').disabled = busy;
@@ -71,62 +71,9 @@
     }
     toggleControls();
   }
-  const buildingTab = el('tab-building');
-  const nativeNav = buildingTab.closest('.mode-switch');
-  const modeURL = new URL(location.href);
-  const initialMode = modeURL.searchParams.get('mode') || document.body.dataset.defaultMode;
-  if (!modeURL.hash && initialMode === 'architecture') {
-    modeURL.hash = 'architecture';
-    history.replaceState(history.state, '', modeURL);
-  }
-  let previousMode = 'image';
-
-  function selectBuilding() {
-    if (window.uiMode && window.uiMode !== 'architecture') previousMode = window.uiMode;
-    nativeNav.querySelectorAll('button.active').forEach(button => button.classList.remove('active'));
-    buildingTab.classList.add('active');
-    window.uiMode = 'architecture';
-  }
-  function switchMode() {
-    const active = location.hash === '#architecture';
-    document.body.classList.toggle('arch-active', active);
-    document.body.classList.toggle('arch-legacy-active', active && !nativeNav);
-    el('workspace').hidden = !active;
-    if (active) buildingTab.setAttribute('aria-current', 'page');
-    else buildingTab.removeAttribute('aria-current');
-    if (nativeNav) {
-      buildingTab.classList.toggle('active', active);
-      if (active) {
-        selectBuilding();
-        window.dispatchEvent(new CustomEvent('pipeline-mode-change', {detail:{mode:'architecture'}}));
-      } else if (window.uiMode === 'architecture') {
-        window.uiMode = previousMode;
-        window.setPipelineMode?.(previousMode);
-      }
-    } else if (active) el('tab-original').removeAttribute('aria-current');
-    else el('tab-original').setAttribute('aria-current', 'page');
-    if (active) loadConfig();
-  }
-  if (nativeNav) {
-    buildingTab.addEventListener('click', () => { location.hash = 'architecture'; });
-    // Let the clicked upstream button handle its own mode, including its side effects.
-    nativeNav.addEventListener('click', (event) => {
-      const button = event.target.closest('button');
-      if (!button || button === buildingTab || location.hash !== '#architecture') return;
-      const url = new URL(location.href);
-      url.hash = '';
-      if (url.searchParams.get('mode') === 'architecture') url.searchParams.delete('mode');
-      history.pushState(null, '', url);
-      window.uiMode = previousMode;
-      switchMode();
-    }, true);
-    // The upstream modules finish bootstrapping asynchronously after a deep link.
-    window.addEventListener('pipeline-mode-change', (event) => {
-      if (location.hash === '#architecture' && event.detail?.mode !== 'architecture') selectBuilding();
-    });
-  }
-  window.addEventListener('hashchange', switchMode);
-  switchMode();
+  window.addEventListener('pipeline-mode-change', (event) => {
+    if (event.detail.mode === 'architecture') loadConfig();
+  });
 
   let imageUrl = null;
   function selectFile() {
@@ -139,7 +86,8 @@
     imageUrl = null;
     const file = el('photo').files[0];
     selectedImage = file && file.size <= 8 * 1024 * 1024 ? file : null;
-    el('source').hidden = !selectedImage;
+    el('filename').value = file?.name || '';
+    el('source-preview').hidden = !selectedImage;
     el('source').removeAttribute('src');
     if (selectedImage) {
       imageUrl = URL.createObjectURL(selectedImage);
@@ -147,10 +95,11 @@
       displaySource({kind:'photo',name:selectedImage.name});
       setStatus('照片已选好，点击「从照片生成」开始分析。');
     } else if (file) setStatus('照片超过 8 MiB，请选择较小的文件。', 'failed');
-    else setStatus('选择照片或运行示例以生成模型。');
+    else setStatus('上传建筑照片，或运行一个示例。', 'idle');
     toggleControls();
   }
   el('photo').addEventListener('change', selectFile);
+  el('choose').addEventListener('click', () => el('photo').click());
   el('clear').addEventListener('click', () => {
     el('photo').value = '';
     selectFile();
@@ -164,12 +113,15 @@
     });
   }
   function resetView() {
-    generation++;
-    view?.dispose();
-    view = null;
-    el('viewer').querySelector('canvas')?.remove();
-    el('front').hidden = true;
+    const model = el('model');
+    window.unmountModelPreview?.(model);
+    model.classList.remove('model-preview');
+    model.replaceChildren();
+    delete model.dataset.failed;
+    model.hidden = true;
+    el('reset').hidden = true;
     el('controls').hidden = true;
+    el('credit').hidden = true;
     el('results').hidden = true;
     el('retry').hidden = true;
     el('links').replaceChildren();
@@ -285,7 +237,7 @@
     }
     const preview = !failed && fileURL(files.preview);
     el('results').hidden = !preview && Object.keys(urls).length === 0;
-    el('viewer').hidden = !urls.glb && !preview;
+    el('viewer').hidden = !urls.mpd && !preview;
     if (urls.observations) {
       request(urls.observations).then(observations => {
         if (jobId !== id || typeof observations.description !== 'string' || !observations.description.trim()) return;
@@ -306,93 +258,33 @@
       }).catch(() => { /* The JSON download remains available for inspection. */ });
     }
     const fallback = el('fallback');
-    if (preview) {
-      fallback.src = preview.href;
+    if (preview) fallback.src = preview.href;
+    fallback.hidden = !preview || !!urls.mpd;
+    if (urls.mpd) showModel(urls.mpd);
+  }
+  function showModel(url) {
+    const model = el('model');
+    model.classList.add('model-preview');
+    model.dataset.modelFormat = 'mpd';
+    model.dataset.modelUrl = url;
+    model.textContent = '正在加载 LEGO 预览…';
+    model.hidden = false;
+    window.mountModelPreviews?.();
+  }
+  el('model').addEventListener('model-preview-ready', () => {
+    el('reset').hidden = false;
+    el('controls').hidden = false;
+    el('credit').hidden = false;
+  });
+  el('model').addEventListener('model-preview-error', () => {
+    const fallback = el('fallback');
+    if (fallback.hasAttribute('src')) {
+      el('model').hidden = true;
       fallback.hidden = false;
     }
-    if (urls.glb) showModel(urls.glb);
-  }
-  el('front').addEventListener('click', () => view?.front());
-  async function showModel(url) {
-    const token = generation;
-    const holder = el('viewer');
-    const message = el('view-message');
-    message.hidden = !el('fallback').hidden;
-    message.textContent = '正在加载三维模型…';
-    let renderer, controls, observer, model;
-    const dispose = () => {
-      observer?.disconnect();
-      controls?.dispose();
-      const resources = new Set();
-      model?.traverse((node) => {
-        if (node.geometry) resources.add(node.geometry);
-        for (const mat of [].concat(node.material || [])) resources.add(mat);
-      });
-      for (const resource of resources) resource.dispose();
-      renderer?.dispose();
-      renderer?.domElement.remove();
-    };
-    try {
-      const [THREE,{GLTFLoader},{OrbitControls}] = await Promise.all([
-        import('three'), import('three/addons/loaders/GLTFLoader.js'), import('three/addons/controls/OrbitControls.js')]);
-      if (generation !== token) return;
-      renderer = new THREE.WebGLRenderer({antialias:true,alpha:true});
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-      holder.append(renderer.domElement);
-      model = (await new GLTFLoader().loadAsync(url)).scene;
-      if (generation !== token) { dispose(); return; }
-      const scene = new THREE.Scene();
-      scene.add(model, new THREE.HemisphereLight(0xffffff,0xdde1da,2));
-      const light = new THREE.DirectionalLight(0xffffff,2.5);
-      light.position.set(-3,6,5);
-      scene.add(light);
-      const box = new THREE.Box3().setFromObject(model);
-      const center = box.getCenter(new THREE.Vector3());
-      const size = box.getSize(new THREE.Vector3());
-      const radius = Math.max(size.length(),0.001);
-      const camera = new THREE.OrthographicCamera(-1,1,1,-1,radius/10000,radius*50);
-      controls = new OrbitControls(camera, renderer.domElement);
-      controls.minZoom = 0.2;
-      controls.maxZoom = 32;
-      const draw = () => renderer.render(scene,camera);
-      controls.addEventListener('change',draw);
-      const resize = () => {
-        const w = holder.clientWidth, h = holder.clientHeight;
-        if (!w || !h) return;
-        const aspect = w/h;
-        const extent = Math.max(size.y,size.x/aspect,radius*0.05)*0.55;
-        Object.assign(camera,{top:extent,bottom:-extent,left:-extent*aspect,right:extent*aspect});
-        renderer.setSize(w,h,false);
-        camera.updateProjectionMatrix();
-        draw();
-      };
-      const front = () => {
-        controls.target.copy(center);
-        camera.position.copy(center);
-        camera.position.z += radius*2;
-        camera.zoom = 1;
-        camera.up.set(0,1,0);
-        controls.update();
-        resize();
-      };
-      observer = new ResizeObserver(resize);
-      observer.observe(holder);
-      view = {front,dispose};
-      front();
-      el('fallback').hidden = true;
-      message.hidden = true;
-      el('front').hidden = false;
-      el('controls').hidden = false;
-    } catch {
-      dispose();
-      if (generation === token) {
-        const fallback = el('fallback');
-        fallback.hidden = !fallback.hasAttribute('src');
-        message.hidden = !fallback.hidden;
-        message.textContent = '可下载 MPD 或 GLB 查看模型。';
-      }
-    }
-  }
+  });
+  el('reset').addEventListener('click', () => window.resetModelPreview?.(el('model')));
+
   el('photo').value = '';
   try {
     const raw = sessionStorage.getItem(activeJobKey);
