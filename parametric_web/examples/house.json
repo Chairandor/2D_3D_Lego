@@ -1,0 +1,9 @@
+{
+  "family": "blocks",
+  "size": [40, 28],
+  "blocks": [
+    {"rect": [0, 4, 24, 24], "floors": 1, "pitch": 24, "wall": 19, "roof": "gable", "roof_axis": "x", "roof_color": 72, "front": [3, 17], "doors": [10]},
+    {"rect": [24, 8, 16, 20], "floors": 1, "pitch": 21, "wall": 19, "roof": "gable", "roof_color": 72, "bays": [[2, 12, 18]], "front": []}
+  ],
+  "features": [{"kind": "canopy", "rect": [3, 0, 18, 4], "top": 27, "color": 72, "column": 15}]
+}

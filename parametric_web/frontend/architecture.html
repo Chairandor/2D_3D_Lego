@@ -1,0 +1,32 @@
+<section id="arch-workspace" hidden aria-labelledby="arch-title">
+  <h1 id="arch-title">建筑照片 → LEGO</h1>
+  <div class="arch-layout">
+    <section class="panel">
+      <h2>建筑照片</h2>
+      <label for="arch-photo">选择 JPG、PNG 或 WebP 照片（最大 8 MiB）</label>
+      <input id="arch-photo" type="file" accept="image/jpeg,image/png,image/webp">
+      <img id="arch-source" alt="选中的建筑照片" hidden>
+      <p id="arch-config" class="hint"></p>
+      <button id="arch-submit" type="button" class="primary" disabled>从照片生成</button>
+      <button id="arch-clear" type="button" hidden>清除照片</button>
+      <div id="arch-examples">
+        <hr>
+        <h2>用示例参数搭建</h2>
+        <div class="arch-buttons"><button type="button" data-arch-example="house">住宅示例</button><button type="button" data-arch-example="library">图书馆示例</button></div>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>模型预览与下载</h2>
+      <p id="arch-origin" class="hint" hidden></p>
+      <p id="arch-status" role="status" aria-live="polite">选择照片或运行示例以生成模型。</p>
+      <button id="arch-retry" type="button" hidden>重试这张照片</button>
+      <div id="arch-results" hidden>
+        <p id="arch-observation" hidden></p>
+        <p id="arch-review" hidden></p>
+        <div id="arch-viewer"><img id="arch-fallback" alt="积木模型正面投影" hidden><p id="arch-view-message" role="status"></p></div>
+        <div class="arch-buttons"><button type="button" id="arch-front" hidden>恢复正视图</button><span id="arch-controls" class="hint" hidden>拖动旋转，滚轮缩放</span></div>
+        <p class="arch-buttons" id="arch-links" aria-label="下载模型与参数"></p>
+      </div>
+    </section>
+  </div>
+</section>

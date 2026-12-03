@@ -2133,7 +2133,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"error": str(exc)}, status=400)
         elif parsed.path == "/":
             mode = os.environ.get('PIPELINE_UI_DEFAULT_MODE', 'image')
-            if mode not in {'image', '3d', 'scene', 'ar'}:
+            if mode not in {'image', '3d', 'scene', 'ar', 'architecture'}:
                 mode = 'image'
             models = ui_assistant.direct_models()
             model_buttons = "\n".join(
@@ -2691,7 +2691,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=7865)
     parser.add_argument("--no-browser", action="store_true")
-    parser.add_argument('--mode', choices=['image', '3d', 'scene', 'ar'], help='初始工作台标签')
+    parser.add_argument('--mode', choices=['image', '3d', 'scene', 'ar', 'architecture'], help='初始工作台标签')
     parser.add_argument("--run-dir", type=Path, help="载入已有运行目录，仅用于显示产物")
     args = parser.parse_args()
     if args.mode:
@@ -2708,22 +2708,26 @@ def main() -> None:
         except (OSError, ValueError) as exc:
             CONTROLLER.run_dir = None
             CONTROLLER.message = str(exc)
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    url = f"http://127.0.0.1:{args.port}"
-    if args.mode:
-        url += '?mode=' + args.mode
-    print(f"Pipeline UI: {url}", flush=True)
-    print("Press Ctrl+C to stop the local server.", flush=True)
-    if not args.no_browser:
-        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        THREE_D.stop()
-        ARUCO.stop()
-        server.server_close()
+    from parametric_web.server import mount
+
+    with mount(sys.modules[__name__]) as handler:
+        with ThreadingHTTPServer(("127.0.0.1", args.port), handler) as server:
+            url = f"http://127.0.0.1:{server.server_port}"
+            if args.mode == 'architecture':
+                url += '/#architecture'
+            elif args.mode:
+                url += '?mode=' + args.mode
+            print(f"Pipeline UI: {url}", flush=True)
+            print("Press Ctrl+C to stop the local server.", flush=True)
+            if not args.no_browser:
+                threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+            try:
+                server.serve_forever()
+            except KeyboardInterrupt:
+                pass
+            finally:
+                THREE_D.stop()
+                ARUCO.stop()
 
 
 if __name__ == "__main__":

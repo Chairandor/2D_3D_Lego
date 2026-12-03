@@ -1,0 +1,15 @@
+{
+  "family": "louver_atrium",
+  "width": 128,
+  "depth": 32,
+  "wing_bottom_z": 4.8,
+  "roof_z": 30,
+  "bottom_outer_inset": 16,
+  "top_atrium_halfwidth": 20,
+  "bottom_atrium_halfwidth": 8,
+  "ribs_per_wing": 27,
+  "fin_color": 134,
+  "frame_color": 71,
+  "glass_color": 43,
+  "roof_color": 72
+}
