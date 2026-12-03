@@ -125,7 +125,7 @@ GLB 通常使用 Y-up。OBJ/STL 则按实际情况选择 `--up-axis z` 或 `--up
 python aruco_lego_ar.py --model lego.obj --up-axis z
 ```
 
-模型加载后会**自动缩放并把最低点放在 ArUco 平面上**。默认目标水平尺寸 `0.09 m`，可用 `--fit-width 0.12` 调整。它不一定等于真实模型原始比例，而是适合预览的视觉比例。
+模型加载后会把最低点放在 ArUco 平面上。网页默认使用「自定义宽度」的 9 厘米，也可选择「真实 LEGO 比例（1:1）」，直接按 LDraw 的 0.4 mm/LDU 换算。真实比例取决于黑色标记实际边长和相机标定。命令行可用 `--fit-width 0.12` 自定义宽度，或用 `--actual-size` 以真实比例显示 LDR / MPD。
 
 ## 5. 减少 AR 偏差：摄像头标定（建议）
 

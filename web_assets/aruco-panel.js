@@ -50,6 +50,11 @@ function link(id, url, name) {
   }
 }
 
+function updateScaleFields() {
+  $('arWidthSetting').hidden = $('arScaleMode').value === 'actual';
+  $('arFitWidth').disabled = state.running || $('arWidthSetting').hidden;
+}
+
 function renderGesture(camera, gesture) {
   const enabled = state.options?.gestures !== false;
   const streaming = state.running && camera.camera_opened;
@@ -83,7 +88,8 @@ function render(data) {
   $('arLog').textContent = state.logs || '等待任务……';
   $('arCameraLabel').textContent = !state.running ? '尚未启动' : !camera.camera_opened ? '连接中'
     : camera.marker_tracked ? '已识别标记' : '寻找标记';
-  for (const id of ['arChoose', 'arLoadExample', 'arExamples', 'arCameraSource', 'arMarkerId', 'arMarkerSize', 'arFitWidth', 'arGestures', 'arSkeleton', 'arGestureSpeed']) $(id).disabled = state.running;
+  for (const id of ['arChoose', 'arLoadExample', 'arExamples', 'arCameraSource', 'arMarkerId', 'arMarkerSize', 'arScaleMode', 'arGestures', 'arSkeleton', 'arGestureSpeed']) $(id).disabled = state.running;
+  updateScaleFields();
   $('arStart').disabled = state.running || !state.preview_url;
   $('arStop').disabled = !state.running;
   $('arResetRotation').disabled = !state.running || state.phase !== 'running';
@@ -145,12 +151,16 @@ $('arModelFile').onchange = async event => {
   finally { $('arChoose').disabled = !!state.running; event.target.value = ''; }
 };
 $('arLoadExample').onclick = () => act('/api/ar/select', {path: $('arExamples').value});
+$('arScaleMode').onchange = updateScaleFields;
 $('arStart').onclick = () => {
-  const fields = ['arMarkerId', 'arMarkerSize', 'arFitWidth', 'arGestureSpeed'];
+  const fields = ['arMarkerId', 'arMarkerSize', 'arGestureSpeed'];
+  const actualSize = $('arScaleMode').value === 'actual';
+  if (!actualSize) fields.push('arFitWidth');
   if (fields.some(id => !$(id).reportValidity())) return;
   act('/api/ar/start', {marker_id: $('arMarkerId').value,
     camera_source: $('arCameraSource').value,
-    marker_size_cm: $('arMarkerSize').value, fit_width_cm: $('arFitWidth').value,
+    marker_size_cm: $('arMarkerSize').value, actual_size: actualSize,
+    ...(actualSize ? {} : {fit_width_cm: $('arFitWidth').value}),
     gestures: $('arGestures').checked, show_skeleton: $('arSkeleton').checked, gesture_speed: $('arGestureSpeed').value});
 };
 $('arStop').onclick = () => act('/api/ar/stop', {});
@@ -190,6 +200,7 @@ try {
   if (!bootstrap.available) notice('未找到 AR 运行环境，请先完成本机 AR 环境配置。', true);
   const initial = await request('/api/ar/status');
   const options = initial.options || {};
+  $('arScaleMode').value = options.actual_size ? 'actual' : 'custom';
   for (const [id, key] of [['arMarkerId', 'marker_id'], ['arMarkerSize', 'marker_size_cm'], ['arFitWidth', 'fit_width_cm']]) {
     if (options[key] !== undefined) $(id).value = options[key];
   }

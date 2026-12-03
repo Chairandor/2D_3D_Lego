@@ -11,7 +11,6 @@ let bootstrap, state={}, flow=localStorage.getItem('threeFlow')||'stl', source='
 let legoQueue = Promise.resolve();
 let refreshId = 0, loadingExample = false, starting = false, uploading = false;
 let stageSignature = '';
-let logPreference;
 const stageButtons = [...document.querySelectorAll('#threeStageControls [data-run-stage]')];
 const versionRows = [...document.querySelectorAll('#threeStageControls [data-three-version]')];
 
@@ -315,12 +314,6 @@ function renderVersions(locked) {
     $('threeLoadHistory').disabled = locked || !records.value;
 }
 
-function renderLog() {
-    const visible = logPreference ?? (starting || Boolean(state.running) || !state.output || !matchesInput());
-    $('threeLog').hidden = !visible;
-    $('threeShowLog').setAttribute('aria-expanded', String(visible));
-    $('threeShowLog').setAttribute('aria-pressed', String(visible));
-}
 async function refresh() {
     if (!bootstrap || window.uiMode !== '3d') return;
     const id = ++refreshId;
@@ -368,7 +361,6 @@ function updateControls() {
     $('threeStop').textContent = state.target_stage === 'lego' ? '停止求解' : '停止当前阶段';
     renderStages(locked);
     renderVersions(locked);
-    renderLog();
 }
 
 async function start(targetStage) {
@@ -382,7 +374,6 @@ async function start(targetStage) {
         return;
     }
     starting = true;
-    logPreference = undefined;
     updateControls();
     try {
         message('');
@@ -418,7 +409,6 @@ async function changeFlow() {
     resultView?.text('选择阶段产物查看');
     configFlow();
     configureExamples();
-    logPreference = undefined;
     updateControls();
     message('');
     const requested = flow;
@@ -431,10 +421,6 @@ async function changeFlow() {
 $('threeFlow').addEventListener('change', changeFlow);
 $('threeColor').addEventListener('change', updateColorSwatch);
 $('threeSettings').addEventListener('input', updateControls);
-$('threeShowLog').onclick = () => {
-    logPreference = $('threeLog').hidden;
-    renderLog();
-};
 for (const button of stageButtons) button.onclick = () => start(button.dataset.runStage);
 $('threeStop').onclick = async () => {
     try {
@@ -457,7 +443,6 @@ $('threeFile').addEventListener('change', async () => {
         selected = signature = sourceSignature = '';
         configFlow();
         $('threeSourceFileName').value = file.name;
-        logPreference = undefined;
         $('threeGuide').hidden = true;
         $('threeTextureImage').hidden = true;
         $('threeResultView').hidden = false;
@@ -491,7 +476,6 @@ $('threeDemo').onclick = async () => {
         if (result.options) applyOptions(result.options);
         showSelectedSource(result);
         selected = signature = sourceSignature = '';
-        logPreference = undefined;
         await refresh();
     } catch (error) {
         message(error.message, true);
@@ -510,7 +494,6 @@ async function loadVersion(output, stage) {
         showSelectedSource(result);
         if (result.options) applyOptions(result.options);
         selected = signature = sourceSignature = '';
-        logPreference = undefined;
         await refresh();
         const preview = stage && result.assets?.find(asset => asset.id === stage && canPreview(asset, result));
         if (preview && selected !== preview.id) await showAsset(preview);

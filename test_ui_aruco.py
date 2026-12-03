@@ -1,4 +1,5 @@
 """验证 AR 参数、文件边界与源文件保护，不用 mock 代替摄像头测试。"""
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -47,6 +48,28 @@ class ArucoInputTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, '选择模型'):
                 service.start({})
             self.assertIsNone(service.process)
+
+    def test_camera_uses_actual_scale_or_custom_width(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            service = ArucoService(root)
+            service.model = root / 'model.mpd'
+            service.model.write_text('0 fixture', encoding='utf-8')
+            service.preview_dir = root
+            (root / 'model.json').write_text(json.dumps({
+                'source_sha256': hashlib.sha256(service.model.read_bytes()).hexdigest(),
+            }), encoding='utf-8')
+            with patch.object(service, '_launch') as launch, patch.object(service, '_dependency_args', return_value=[]):
+                service.start({'actual_size': True})
+                command = launch.call_args.args[0]
+                self.assertIn('--actual-size', command)
+                self.assertNotIn('--fit-width', command)
+                service.start({'fit_width_cm': 12})
+                command = launch.call_args.args[0]
+                self.assertNotIn('--actual-size', command)
+                self.assertEqual(command[command.index('--fit-width') + 1], '0.12')
+        with self.assertRaises(ValueError):
+            validate_camera_options({'actual_size': 'true'})
 
     def test_board_accepts_two_models_and_uses_a_five_centimetre_marker(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

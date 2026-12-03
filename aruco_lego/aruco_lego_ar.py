@@ -130,8 +130,11 @@ def main():
                         help='Model original up-axis: GLB usually y, OBJ usually z')
     parser.add_argument('--marker-size', type=float, default=0.06,
                         help='Measured outside black square edge, meters')
-    parser.add_argument('--fit-width', type=float, default=0.09,
+    scaling = parser.add_mutually_exclusive_group()
+    scaling.add_argument('--fit-width', type=float, default=0.09,
                         help='Target model maximum horizontal extent in meters')
+    scaling.add_argument('--actual-size', action='store_true',
+                         help='Display LDR/MPD at real LEGO scale (0.4 mm per LDraw unit)')
     parser.add_argument('--calibration', default='', help='Optional calibration.npz with K and dist')
     parser.add_argument('--camera', type=int, default=0, help='OpenCV camera index')
     parser.add_argument('--camera-source', choices=['gemini', 'opencv'], default='gemini', help='Gemini SDK color stream, or explicit ordinary camera')
@@ -154,6 +157,8 @@ def main():
     args = parser.parse_args()
     if args.marker_size <= 0 or args.fit_width <= 0 or not 0 <= args.marker_id < 50:
         parser.error('marker-size 和 fit-width 必须为正数；marker-id 范围为 0–49。')
+    if args.actual_size and Path(args.model).suffix.lower() not in ('.ldr', '.mpd'):
+        parser.error('--actual-size 需要 LDR / MPD 模型。')
     if not np.isfinite(args.gesture_speed) or not 5 <= args.gesture_speed <= 180:
         parser.error('gesture-speed 必须在 5–180 度/秒之间。')
     if args.board and args.control_file is None:
@@ -184,8 +189,9 @@ def main():
 
     # Load before taking control of the camera, so missing parts fail promptly.
     try:
+        fit_width = None if args.actual_size else args.fit_width
         mesh_list = [] if args.board else load_lego_meshes(
-            args.model, args.up_axis, args.fit_width, args.ldraw_dir, args.studio_colors)
+            args.model, args.up_axis, fit_width, args.ldraw_dir, args.studio_colors)
     except Exception as error:
         status['error'] = str(error)
         save_status()

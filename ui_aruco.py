@@ -31,10 +31,15 @@ def validate_camera_options(data: dict) -> dict:
     data = dict(data)
     if 'gesture_speed' not in data and 'gesture_angle' in data:
         data['gesture_speed'] = data['gesture_angle']  # Legacy form/CLI alias now means degrees per second.
-    result = {}
+    actual_size = data.get('actual_size', False)
+    if not isinstance(actual_size, bool):
+        raise ValueError('actual_size 必须是布尔值。')
+    result = {'actual_size': actual_size}
     for name, low, high, default in [('camera', 0, 20, 0), ('marker_id', 0, 49, 0),
                                      ('marker_size_cm', 0.1, 200, 6), ('fit_width_cm', 0.1, 200, 9),
                                      ('gesture_speed', 5, 180, 60)]:
+        if name == 'fit_width_cm' and actual_size:
+            continue
         try:
             value = float(data.get(name, default))
         except (ValueError, TypeError) as exc:
@@ -203,7 +208,11 @@ class ArucoService:
                 raise ValueError('源模型已变化，请重新载入后再启动摄像头。')
             live = self.preview_dir / ('live_' + secrets.token_hex(4))
             command = self._camera_command(options, live)
-            command += ['--model', str(self.model), '--fit-width', str(options['fit_width_cm'] / 100)]
+            command += ['--model', str(self.model)]
+            if options['actual_size']:
+                command.append('--actual-size')
+            else:
+                command += ['--fit-width', str(options['fit_width_cm'] / 100)]
             if options['gestures']:
                 command += ['--gestures', '--gesture-speed', str(options['gesture_speed'])]
             if not options['show_skeleton']:

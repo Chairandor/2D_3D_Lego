@@ -23,7 +23,14 @@
       <div><label for="arCameraSource">相机来源</label><select id="arCameraSource"><option value="gemini">Gemini 2 · 彩色流</option><option value="opencv">普通摄像头</option></select></div>
       <div><label for="arMarkerId">标记 ID</label><input id="arMarkerId" type="number" min="0" max="49" step="1" value="0"></div>
       <div><label for="arMarkerSize">黑色方形边长 / 厘米</label><input id="arMarkerSize" type="number" min="0.1" max="200" step="0.1" value="6"></div>
-      <div><label for="arFitWidth">模型显示宽度 / 厘米</label><input id="arFitWidth" type="number" min="0.1" max="200" step="0.1" value="9"></div>
+      <div>
+        <label for="arScaleMode">模型显示宽度</label>
+        <select id="arScaleMode"><option value="custom">自定义宽度</option><option value="actual">真实 LEGO 比例（1:1）</option></select>
+        <div id="arWidthSetting">
+          <label for="arFitWidth">宽度（厘米）</label>
+          <input id="arFitWidth" type="number" min="0.1" max="200" step="0.1" value="9" required>
+        </div>
+      </div>
     </div>
     <div class="ar-gesture-settings">
       <label class="check"><input id="arGestures" type="checkbox" checked><span>启用食指指向控制</span></label>

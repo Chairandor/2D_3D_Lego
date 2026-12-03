@@ -1699,30 +1699,9 @@ label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}input[type=
 .model-edit-dialog{width:min(1280px,calc(100vw - 40px));height:calc(100dvh - 40px);max-height:none;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);overflow:hidden;box-shadow:0 22px 75px #23251f45}
 .model-edit-dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}.model-edit-dialog::backdrop{background:#23251f75}.model-edit-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}.model-edit-head h2{margin:0;font-size:18px;overflow-wrap:anywhere}.model-edit-actions{display:flex;flex:none;gap:8px}.model-edit-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,32%);min-height:0}.model-edit-view{min-width:0;min-height:0;padding:15px}.model-edit-view .model-preview{height:100%;border:1px solid var(--line);border-radius:12px}.model-edit-chat{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:#fbfaf6}.model-edit-chat h3{margin:0;padding:14px 16px;font-size:15px;border-bottom:1px solid var(--line)}.model-edit-chat form{display:grid;gap:8px;padding:12px;border-top:1px solid var(--line)}.model-edit-chat textarea{width:100%;min-height:74px;resize:vertical;padding:9px;border:1px solid var(--line);border-radius:10px;font:inherit}.model-edit-chat form button{justify-self:end}.model-card-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0}.model-card-heading .title-link{overflow-wrap:anywhere;font-weight:750;font-size:13px}.model-card-heading .delete-model{padding:4px 8px;font-size:13px;color:#852c20;background:#f3e4df}
 @media(max-width:720px){.model-edit-body{grid-template-columns:1fr;grid-template-rows:minmax(160px,1fr) minmax(195px,1fr)}.model-edit-chat{border-left:0;border-top:1px solid var(--line)}.model-edit-view{padding:8px}.model-edit-dialog{width:calc(100vw - 16px);height:calc(100dvh - 16px)}}
-.board-switch{display:flex;gap:4px;margin-bottom:9px}
-.board-switch button{padding:6px 12px;font-size:12px}
-.board-switch button[aria-pressed=true]{background:#dfeade;color:#285a3f}
-.board-ar{border:1px solid var(--line);border-radius:13px;overflow:hidden}
-.board-ar [hidden],.board-ar[hidden]{display:none}
-.board-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:9px}
-.board-toolbar select{width:auto;padding:6px;font-size:12px}
-.board-toolbar button,.board-form button{padding:7px 10px;font-size:12px}
-.board-status{font-size:12px;color:var(--muted);padding:0 10px 8px}
-.board-status.error{color:#8a2a1c}
-.board-view{height:clamp(360px,55dvh,680px);position:relative;display:grid;place-items:center;background:#20231f;color:#fff;overflow:hidden}
-.board-view.is-drop-target::after{content:"";position:absolute;inset:0;border:3px solid #f2c94c;pointer-events:none}
-.board-view img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
-.board-view>span{padding:14px;text-align:center;font-size:13px}
-@media(min-width:1101px){.grid.board-mode{grid-template-columns:clamp(320px,26vw,400px) minmax(0,1fr)}}
-@media(max-width:900px){.board-view{height:clamp(245px,58vw,460px)}}
-.board-form{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,calc(100% - 24px));padding:13px;border-radius:12px;background:var(--panel);color:var(--ink);box-shadow:0 8px 24px #0005}
-.board-form h3{margin:0;font-size:14px}
-.board-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.board-fields label{margin:9px 0 3px;font-size:11px}
-.board-fields input{padding:7px}
-.board-form-actions{display:flex;justify-content:flex-end;gap:6px}
-.artifact .info[draggable=true]{cursor:grab;user-select:none}
-.artifact .info[draggable=true]:active{cursor:grabbing}
+.log-toggle{display:flex;margin-bottom:9px}
+.log-toggle button{padding:6px 12px;font-size:12px}
+.log-toggle button[aria-expanded=true]{background:#dfeade;color:#285a3f}
 </style></head>
 <body><div class="shell">
 <div class="hero"><div><h1>2D → Hunyuan → UniTEX → LEGO</h1><p>本地实验控制台 · 阶段验收 · 断点续跑</p></div><div id="badge" class="badge">就绪</div></div>
@@ -1769,30 +1748,8 @@ label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}input[type=
 </section>
 <section class="panel"><div class="steps" id="steps"><div class="step">输入</div><div class="step">Hunyuan 几何</div><div class="step">UniTEX 六视图</div><div class="step">贴图与校正</div><div class="step">LEGO</div></div>
 <div class="meta"><span id="runDir">尚未运行</span><span id="elapsed">0 秒</span></div><div id="notices" class="notices"></div>
-<div class="board-switch" aria-label="工作区视图"><button type="button" id="boardShowLog" aria-controls="log" aria-pressed="true">日志</button><button type="button" id="boardShowCamera" aria-controls="boardCamera" aria-pressed="false">摄像头</button></div>
-<div id="log" class="log">等待任务……</div>
-<section id="boardCamera" class="board-ar" aria-label="硬板 AR 预览" hidden>
-  <div class="board-toolbar">
-    <select id="boardCameraSource" aria-label="相机来源"><option value="opencv">普通摄像头</option><option value="gemini">Gemini 2</option></select>
-    <button type="button" class="primary" id="boardStart">开启摄像头</button>
-    <button type="button" id="boardStop" disabled>停止摄像头</button>
-  </div>
-  <div id="boardStatus" class="board-status" role="status">使用 ID 0，外侧黑框边长 5 cm</div>
-  <div id="boardDrop" class="board-view">
-    <img id="boardFrame" alt="硬板的实时摄像头画面" hidden>
-    <span id="boardPlaceholder">开启摄像头后，将码放入画面</span>
-    <form id="boardPlacement" class="board-form" aria-labelledby="boardModelName" hidden>
-      <h3 id="boardModelName"></h3>
-      <div class="board-fields">
-        <div><label for="boardX">X（cm）</label><input type="number" id="boardX" step="any" required></div>
-        <div><label for="boardY">Y（cm）</label><input type="number" id="boardY" step="any" required></div>
-        <div><label for="boardAngle">朝向（°）</label><input type="number" id="boardAngle" step="any" required></div>
-      </div>
-      <p class="hint">以码中心为原点，X 沿红轴，Y 沿绿轴。</p>
-      <div class="board-form-actions"><button type="button" id="boardCancel">取消</button><button type="submit" class="primary" id="boardConfirm">确认摆放</button></div>
-    </form>
-  </div>
-</section>
+<div class="log-toggle"><button type="button" id="imageShowLog" data-log-toggle aria-controls="log" aria-expanded="false">日志</button></div>
+<pre id="log" class="log" hidden>等待任务……</pre>
 <div class="artifact-heading"><h2 style="margin-top:18px">产物与预览</h2><button type="button" onclick="$('modelFile').click()">上传 GLB / MPD</button><input id="modelFile" type="file" accept=".glb,.mpd,model/gltf-binary" hidden onchange="upload3D(this)"></div><div id="artifacts" class="empty">运行后会在这里显示检查图和模型下载链接</div>
 </section></div></div>
 <button id="assistantLaunch" class="assistant-launch" onclick="toggleAssistant(true)">打开阶段助手</button>
@@ -1822,9 +1779,16 @@ label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}input[type=
 <script type="importmap">{"imports":{"three":"/static/three/three.module.js","three/addons/":"/static/three/addons/"}}</script>
 <script type="module" src="/static/model-preview.js"></script>
 <script src="/static/model-edit.js"></script>
-<script src="/static/board-ar.js"></script>
 <script>
 const $=id=>document.getElementById(id); let polling=false, artifactSignature=null, currentRunDir='', formInitialized=false, assistantSelection=null, chatTurns=[], pendingChoice=null, revisionRelative='', pointerStart=null, assistantJobId='', assistantJobLine=null;
+for(const button of document.querySelectorAll('[data-log-toggle]')){
+  const log=$(button.getAttribute('aria-controls'));
+  button.addEventListener('click',()=>{
+    log.hidden=!log.hidden;
+    button.setAttribute('aria-expanded',String(!log.hidden));
+    if(!log.hidden) log.scrollTop=log.scrollHeight;
+  });
+}
 async function api(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});const d=await r.json();if(!r.ok)throw new Error(d.error||'请求失败');return d}
 function showInputPreview(url,text){$('inputPreview').src=url;$('uploadStatus').textContent=text;$('inputUploadPreview').hidden=false}
 async function uploadFile(input){const f=input.files[0];if(!f)return;try{showInputPreview(URL.createObjectURL(f),'正在上传 '+f.name+'…');const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('无法读取所选图片'));reader.readAsDataURL(f)});const d=await api('/api/upload',{name:f.name,data});$('imagePath').value=d.path;$('outputDir').value=d.output_dir;showInputPreview(d.url,'已上传 '+f.name+'，可以开始运行');formInitialized=true;artifactSignature=null;refresh()}catch(e){$('uploadStatus').textContent='上传失败：'+e.message;alert('图片上传失败：'+e.message)}finally{input.value=''}}
@@ -1930,14 +1894,14 @@ function renderArtifacts(groups, readOnly=false, running=false, verifyingStuds=n
     return a.studs===verifyingStuds&&(a.lego_model_id||'')===verifyingModelId?'验证中…':'验证并修复';
   };
   const title=a=>a.lego_validation!=='pending'&&/\.(mpd|ldr)$/i.test(artifactPath(a))?`<a class="title-link" data-lego-detail href="/lego?${esc(new URLSearchParams({path:artifactPath(a),label:a.label}).toString())}" title="${esc(artifactPath(a))}">${esc(a.label)}</a>`:`<b title="${esc(artifactPath(a))}">${esc(a.label)}</b>`;
-  const boardDragData=a=>/\.(mpd|ldr)$/i.test(artifactPath(a))?` data-board-model="${esc(a.url)}" data-board-label="${esc(a.label)}"`:'';
+
   const modelCardTitle=(a,g,selectable)=>{
     if(readOnly||selectable||g.ai_edit||(g.relative!=='unitex/textured_mesh.glb'&&!a.model_id)) return title(a);
     const name=esc(a.label);
     const remove=a.model_id?`<button type="button" class="delete-model" data-delete-model="${a.model_id}" data-name="${name}" title="删除模型" aria-label="删除模型">🗑</button>`:'';
     return `<div class="model-card-heading"><a class="title-link" href="#modelEditDialog" data-model-edit="${a.model_id||''}" title="${esc(artifactPath(a))}">${name}</a>${remove}</div>`;
   };
-  const card=(a,g,version,selectable=false)=>`<div class="artifact ${(selectable&&!readOnly)?'choice-card':''}" ${selectable?`data-relative="${esc(g.relative)}" data-version="${version}" data-ai-edit="${g.ai_edit?'1':'0'}"`:''}>${visual(a)}${selectable?`<span class="version-tag">${version==='original'?'原版':'修改版'}</span>`:''}${g.stale?'<span class="stale-tag">旧结果</span>':''}<div class="info"${boardDragData(a)}>${!readOnly&&a.comparison_url?`<a class="title-link" href="${esc(a.comparison_url)}" target="_blank" rel="noopener" title="${esc(artifactPath(a))}">${esc(a.label)}</a>`:modelCardTitle(a,g,selectable)}${a.preview_format==='mpd'?'<span class="credit">零件几何：<a href="https://www.ldraw.org/" target="_blank" rel="noopener">LDraw Parts Library</a></span>':''}<div class="artifact-actions"><a href="${esc(a.url)}" target="_blank" rel="noopener" title="打开 / 下载 · ${(a.size/1048576).toFixed(2)} MB">打开 / 下载 · ${(a.size/1048576).toFixed(2)} MB</a>${!readOnly&&g.ai_edit&&g.choice==='candidate'?`<button type="button" data-ai-reset="1">恢复原模型</button>`:''}${a.lego_validation&&!readOnly&&!g.stale?`<button class="primary${a.lego_validation==='verified'?' is-verified':''}" type="button" data-verify-lego="${a.studs}" data-lego-model-id="${a.lego_model_id||''}" ${running||a.lego_validation!=='pending'?'disabled':''}>${verificationLabel(a)}</button>`:''}${g.stage&&!g.stale&&!readOnly&&!g.ai_edit&&!a.lego_validation?`<button class="upload-revision" type="button" data-upload="${esc(g.relative)}">上传修改版</button>`:''}</div>${!readOnly&&selectable&&pendingChoice?.relative===g.relative&&pendingChoice?.version===version?`<div class="choice-confirm" role="group" aria-label="确认选择这版卡片"><div class="choice-prompt">确认选这版吗？</div><div class="choice-options"><button data-confirm="yes">是</button><button data-confirm="no">否</button></div></div>`:''}</div></div>`;
+  const card=(a,g,version,selectable=false)=>`<div class="artifact ${(selectable&&!readOnly)?'choice-card':''}" ${selectable?`data-relative="${esc(g.relative)}" data-version="${version}" data-ai-edit="${g.ai_edit?'1':'0'}"`:''}>${visual(a)}${selectable?`<span class="version-tag">${version==='original'?'原版':'修改版'}</span>`:''}${g.stale?'<span class="stale-tag">旧结果</span>':''}<div class="info">${!readOnly&&a.comparison_url?`<a class="title-link" href="${esc(a.comparison_url)}" target="_blank" rel="noopener" title="${esc(artifactPath(a))}">${esc(a.label)}</a>`:modelCardTitle(a,g,selectable)}${a.preview_format==='mpd'?'<span class="credit">零件几何：<a href="https://www.ldraw.org/" target="_blank" rel="noopener">LDraw Parts Library</a></span>':''}<div class="artifact-actions"><a href="${esc(a.url)}" target="_blank" rel="noopener" title="打开 / 下载 · ${(a.size/1048576).toFixed(2)} MB">打开 / 下载 · ${(a.size/1048576).toFixed(2)} MB</a>${!readOnly&&g.ai_edit&&g.choice==='candidate'?`<button type="button" data-ai-reset="1">恢复原模型</button>`:''}${a.lego_validation&&!readOnly&&!g.stale?`<button class="primary${a.lego_validation==='verified'?' is-verified':''}" type="button" data-verify-lego="${a.studs}" data-lego-model-id="${a.lego_model_id||''}" ${running||a.lego_validation!=='pending'?'disabled':''}>${verificationLabel(a)}</button>`:''}${g.stage&&!g.stale&&!readOnly&&!g.ai_edit&&!a.lego_validation?`<button class="upload-revision" type="button" data-upload="${esc(g.relative)}">上传修改版</button>`:''}</div>${!readOnly&&selectable&&pendingChoice?.relative===g.relative&&pendingChoice?.version===version?`<div class="choice-confirm" role="group" aria-label="确认选择这版卡片"><div class="choice-prompt">确认选这版吗？</div><div class="choice-options"><button data-confirm="yes">是</button><button data-confirm="no">否</button></div></div>`:''}</div></div>`;
   const group=g=>g.candidate&&!g.choice?`<div class="artifact-pair"><div class="pair-title">${esc(g.original.label)}${readOnly?' · 待确认':' · 选择一版'}</div><div class="pair-cards">${card(g.original,g,'original',true)}${card(g.candidate,g,'candidate',true)}</div></div>`:card(g.choice==='candidate'?g.candidate:g.original,g,g.choice||'',false);
   const isIntermediate=g=>intermediatePaths.has(g.relative)&&!g.ai_edit;
   const main=groups.filter(g=>!isIntermediate(g));
@@ -1946,7 +1910,6 @@ function renderArtifacts(groups, readOnly=false, running=false, verifyingStuds=n
   $('artifacts').innerHTML=groups.length
     ?main.map(group).join('')+(intermediate.length?`<details id="intermediateArtifacts" class="artifact-disclosure" ${expanded?'open':''}><summary>查看中间产物</summary><div class="artifacts">${intermediate.map(group).join('')}</div></details>`:'')
     :'运行后会在这里显示检查图和模型下载链接';
-  window.syncBoardDrag?.();
   window.mountModelPreviews?.();
 }
 function toggleAssistant(open){$('assistantPanel').hidden=!open;$('assistantLaunch').hidden=open;document.body.classList.toggle('assistant-open',open)}
