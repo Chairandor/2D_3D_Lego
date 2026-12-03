@@ -1,0 +1,646 @@
+{
+  "schema_version": 1,
+  "examples": [
+    {
+      "buildable": true,
+      "stable": true,
+      "instructions_status": "partial",
+      "instruction_audit_valid": true,
+      "brick_count": 58,
+      "instruction_step_count": 8,
+      "bundle_status": "partial",
+      "support_mode": "table",
+      "physical_support_plate": false,
+      "hollow": false,
+      "id": "bunny-8",
+      "flow": "stl",
+      "studs": 8,
+      "source_sha256": "f717379df9c360bc261562db05d79e7a46529547f2f10753a5121d00c871d9fb",
+      "model_sha256": "065cf3631101ebaf48a939f05a9d176715573df8862a25a584a0e72cd7068078",
+      "run_record": "2D_3D_Lego/runs/three_d/demo_stl_8/pipeline3d.json",
+      "source_up_axis": "y",
+      "source_unit_mm": 1000.0,
+      "source_points": null,
+      "options": {
+        "source_unit_mm": 1000.0,
+        "source_up_axis": "y",
+        "target_width_studs": 8,
+        "poisson_depth": 7,
+        "density_quantile": 0.005,
+        "quality": "fast",
+        "duration_seconds": 120.0,
+        "color": 4
+      },
+      "legolization_version": "0.6.0",
+      "model": "assets/bunny-8.mpd"
+    },
+    {
+      "buildable": true,
+      "stable": true,
+      "instructions_status": "partial",
+      "instruction_audit_valid": true,
+      "brick_count": 122,
+      "instruction_step_count": 22,
+      "bundle_status": "partial",
+      "placement_strategy": "fast",
+      "support_mode": "table",
+      "physical_support_plate": false,
+      "hollow": false,
+      "id": "bunny-12",
+      "flow": "stl",
+      "studs": 12,
+      "source_sha256": "f717379df9c360bc261562db05d79e7a46529547f2f10753a5121d00c871d9fb",
+      "model_sha256": "69cb8efd91a218f2724af7bef9a42014bd3d6fd11c0cb681815f3e1a14889090",
+      "run_record": "2D_3D_Lego/runs/three_d/demo_stl_direct/pipeline3d.json",
+      "source_up_axis": "y",
+      "source_unit_mm": 1000.0,
+      "source_points": null,
+      "options": {
+        "source_unit_mm": 1000.0,
+        "source_up_axis": "y",
+        "target_width_studs": 12,
+        "poisson_depth": 7,
+        "density_quantile": 0.005,
+        "quality": "direct",
+        "duration_seconds": 90.0,
+        "color": 4
+      },
+      "legolization_version": "0.6.0",
+      "model": "assets/bunny-12.mpd"
+    },
+    {
+      "strategy": "bond",
+      "components": 918,
+      "floating": 6711,
+      "stable": null,
+      "buildable": false,
+      "stability_status": "not_run_disconnected",
+      "instructions_status": "not_run",
+      "id": "bunny-64",
+      "studs": 64,
+      "brick_count": 8206,
+      "model_sha256": "54f382a1fa43bad6d7f3551c868b9d6b5c978d4260e55db9cc36eee094c64283",
+      "run_record": "artifacts/large_studs_48_64_128/bunny/64/bond/result.json",
+      "model": "assets/bunny-64.ldr"
+    },
+    {
+      "buildable": true,
+      "stable": true,
+      "instructions_status": "partial",
+      "instruction_audit_valid": true,
+      "brick_count": 40,
+      "instruction_step_count": 3,
+      "bundle_status": "partial",
+      "support_mode": "table",
+      "physical_support_plate": false,
+      "hollow": false,
+      "id": "rhino-12",
+      "flow": "ply_plain",
+      "studs": 12,
+      "source_sha256": "ceebef154af86bf4d3716352828602befc6b9f812096685c3ddd04319c13c02b",
+      "model_sha256": "c96d4a20bb58b5448fdf05fef362fffedc468d4b34694b262c5367d4ae1aba04",
+      "run_record": "2D_3D_Lego/runs/three_d/demo_ply_plain/pipeline3d.json",
+      "source_up_axis": "y",
+      "source_unit_mm": 1.0,
+      "source_points": 10000,
+      "options": {
+        "source_unit_mm": 1.0,
+        "source_up_axis": "y",
+        "target_width_studs": 12,
+        "poisson_depth": 7,
+        "density_quantile": 0.005,
+        "quality": "fast",
+        "duration_seconds": 60.0,
+        "color": 4
+      },
+      "legolization_version": "0.6.0",
+      "model": "assets/rhino-12.mpd"
+    },
+    {
+      "id": "rhino-16",
+      "studs": 16,
+      "brick_count": 68,
+      "instruction_step_count": 8,
+      "instruction_audit_valid": true,
+      "buildable": true,
+      "stable": true,
+      "instructions_status": "partial",
+      "bundle_status": "partial",
+      "legolization_version": "0.6.0",
+      "input_sha256": "64d8af976c5595473a7a5d2898a3c8b3f4e212696f0a971a96797764b2ded3a1",
+      "model_sha256": "549b643789f1ba8a4649046cc489f1599c3f6a756f7db50f6a664bc5729994f3",
+      "run_record": "artifacts/stud_sizing_20261120/rhino_paired_timing/bundle/bundle.json",
+      "model": "assets/rhino-16.mpd"
+    },
+    {
+      "strategy": "bond",
+      "components": 1,
+      "floating": 0,
+      "stable": null,
+      "buildable": null,
+      "stability_status": "timeout",
+      "instructions_status": "not_run",
+      "id": "rhino-64",
+      "studs": 64,
+      "brick_count": 4001,
+      "model_sha256": "76e001883cb922c0254ce8434f09b67de56f0de1ce5650e43c617b71c9ca712a",
+      "run_record": "artifacts/large_studs_48_64_128/rhino/64/bond/result.json",
+      "model": "assets/rhino-64.ldr"
+    },
+    {
+      "id": "tiko-10",
+      "studs": 10,
+      "brick_count": 111,
+      "instruction_step_count": 17,
+      "instruction_audit_valid": true,
+      "buildable": true,
+      "stable": true,
+      "instructions_status": "partial",
+      "bundle_status": "partial",
+      "legolization_version": "0.6.0",
+      "input_sha256": "0283e8939171e8d5cb95a60541462d0220baf9ebabd4a99dd085d6da1716f097",
+      "model_sha256": "d0b89bbaf1a1b64d07b59b7e06164e245448c8a2fed44aedcb5b30ddc9dcc466",
+      "run_record": "artifacts/stud_sizing_20261120/tiko_auto/full_bundle_10/bundle.json",
+      "model": "assets/tiko-10.mpd"
+    },
+    {
+      "buildable": false,
+      "stable": false,
+      "instructions_status": "complete",
+      "instruction_audit_valid": false,
+      "brick_count": 169,
+      "instruction_step_count": 26,
+      "bundle_status": "unbuildable",
+      "placement_strategy": "fast",
+      "support_mode": "table",
+      "physical_support_plate": false,
+      "hollow": false,
+      "id": "tiko-12-color",
+      "flow": "ply_color",
+      "studs": 12,
+      "source_sha256": "4162095b9edf9527227731b94515afd604ca4c64b4bb4867416ac9003a6d2fec",
+      "model_sha256": "2be3c86420bcc0ec9a7583fb2206f04dad003b570aa7ab0fc9b61dcad21a4d00",
+      "run_record": "2D_3D_Lego/runs/three_d/demo_ply_color_direct/pipeline3d.json",
+      "source_up_axis": "y",
+      "source_unit_mm": 1.0,
+      "source_points": 10000,
+      "options": {
+        "source_unit_mm": 1.0,
+        "source_up_axis": "y",
+        "target_width_studs": 12,
+        "poisson_depth": 7,
+        "density_quantile": 0.005,
+        "quality": "direct",
+        "duration_seconds": 90.0,
+        "color": 4
+      },
+      "legolization_version": "0.6.0",
+      "model": "assets/tiko-12-color.mpd"
+    },
+    {
+      "components": 1,
+      "floating": 0,
+      "stable": null,
+      "buildable": null,
+      "stability_status": "timeout",
+      "instructions_status": "not_run",
+      "id": "tiko-64-color",
+      "studs": 64,
+      "brick_count": 9357,
+      "model_sha256": "402d9443980e2a8fc309d3b211dab704801405163ef3f5323b32d49fece5aecd",
+      "run_record": "artifacts/large_studs_48_64_128/tiko_color/64/single_body/result.json",
+      "model": "assets/tiko-64-color.ldr"
+    },
+    {
+      "buildable": true,
+      "stable": true,
+      "instructions_status": "partial",
+      "instruction_audit_valid": true,
+      "brick_count": 45,
+      "instruction_step_count": 7,
+      "bundle_status": "partial",
+      "placement_strategy": "fast",
+      "support_mode": "table",
+      "physical_support_plate": false,
+      "hollow": false,
+      "id": "jackjack-4",
+      "flow": "ply_color",
+      "studs": 4,
+      "source_sha256": "4301ba4517e0aaf9910a1b60e4fb389ba4aec30afdd271c2258f7b03db8a4301",
+      "model_sha256": "c294006fb7b1811fc2fa3241521be8fa7b5574e8e123c2f25ccd8bb4361777b3",
+      "run_record": "artifacts/scene_browser__t1mngop/runs/three_d/scene/20261125_111401_ply_color_dd9677c1/pipeline3d.json",
+      "source_up_axis": "z",
+      "source_unit_mm": 1.0,
+      "source_points": 51596,
+      "options": {
+        "source_unit_mm": 1.0,
+        "source_up_axis": "z",
+        "target_width_studs": 4,
+        "poisson_depth": 7,
+        "density_quantile": 0.005,
+        "quality": "direct",
+        "duration_seconds": 5.0,
+        "color": 4,
+        "instruction_mode": "layer",
+        "palette_exposure_stops": null
+      },
+      "legolization_version": "0.6.0",
+      "processing_versions": {
+        "python": "3.10.21",
+        "open3d": "0.19.0",
+        "numpy": "1.26.4"
+      }
+    },
+    {
+      "buildable": false,
+      "stable": false,
+      "instructions_status": "complete",
+      "instruction_audit_valid": false,
+      "brick_count": 160,
+      "instruction_step_count": 25,
+      "bundle_status": "unbuildable",
+      "placement_strategy": "fast",
+      "support_mode": "table",
+      "physical_support_plate": false,
+      "hollow": false,
+      "id": "jackjack-8",
+      "flow": "ply_color",
+      "studs": 8,
+      "source_sha256": "4301ba4517e0aaf9910a1b60e4fb389ba4aec30afdd271c2258f7b03db8a4301",
+      "model_sha256": "c9d29790dea6f2f31bf6c7d5f6bd25e9178e6fc6ada41ae450707c7629146d50",
+      "run_record": "2D_3D_Lego/runs/themed_scene_test_20261124/runs/three_d/scene/20261124_181824_ply_color_d4318501/pipeline3d.json",
+      "source_up_axis": "z",
+      "source_unit_mm": 1.0,
+      "source_points": 51596,
+      "options": {
+        "source_unit_mm": 1.0,
+        "source_up_axis": "z",
+        "target_width_studs": 8,
+        "poisson_depth": 7,
+        "density_quantile": 0.005,
+        "quality": "direct",
+        "duration_seconds": 15.0,
+        "color": 4,
+        "instruction_mode": "layer"
+      },
+      "legolization_version": "0.6.0",
+      "processing_versions": {
+        "python": "3.10.21",
+        "open3d": "0.19.0",
+        "numpy": "1.26.4"
+      }
+    },
+    {
+      "strategy": "luo",
+      "components": 41,
+      "floating": 86,
+      "stable": null,
+      "buildable": false,
+      "stability_status": "not_run_disconnected",
+      "instructions_status": "not_run",
+      "id": "jackjack-64",
+      "studs": 64,
+      "brick_count": 24219,
+      "model_sha256": "22e49912642362ed3a5210332cf1798f500395f744d78b9b4398f6765cdc4781",
+      "run_record": "artifacts/jackjack_lego_64/solid_luo/result.json"
+    },
+    {
+      "buildable": true,
+      "stable": true,
+      "instructions_status": "partial",
+      "instruction_audit_valid": true,
+      "brick_count": 56,
+      "instruction_step_count": 7,
+      "bundle_status": "partial",
+      "placement_strategy": "fast",
+      "support_mode": "table",
+      "physical_support_plate": false,
+      "hollow": false,
+      "id": "two-spheres-6",
+      "flow": "ply_color",
+      "studs": 6,
+      "source_sha256": "75d2ab16e252f082898963f0e7d5624e6a23b0c8fd7c2d8be924358f04813331",
+      "model_sha256": "136af4dded267f996cf631113a4f625f71aad6ae56bfd28079bdfbb93781b9ff",
+      "run_record": "2D_3D_Lego/runs/web_scene_test_20261124_173518/runs/three_d/20261124_173524_ply_color_233c3d1b/pipeline3d.json",
+      "source_up_axis": "z",
+      "source_unit_mm": 1.0,
+      "source_points": 1000,
+      "options": {
+        "source_unit_mm": 1.0,
+        "source_up_axis": "z",
+        "target_width_studs": 6,
+        "poisson_depth": 5,
+        "density_quantile": 0.005,
+        "quality": "direct",
+        "duration_seconds": 12.0,
+        "color": 4,
+        "instruction_mode": "layer"
+      },
+      "legolization_version": "0.6.0",
+      "processing_versions": {
+        "python": "3.10.21",
+        "open3d": "0.19.0",
+        "numpy": "1.26.4"
+      },
+      "model": "assets/two-spheres-6.mpd"
+    },
+    {
+      "buildable": true,
+      "stable": true,
+      "instructions_status": "partial",
+      "instruction_audit_valid": true,
+      "brick_count": 53,
+      "instruction_step_count": 7,
+      "bundle_status": "partial",
+      "placement_strategy": "fast",
+      "support_mode": "table",
+      "physical_support_plate": false,
+      "hollow": false,
+      "id": "scene-direct-6",
+      "flow": "ply_color",
+      "studs": 6,
+      "source_sha256": "75d2ab16e252f082898963f0e7d5624e6a23b0c8fd7c2d8be924358f04813331",
+      "model_sha256": "3db1eac99dba2565dd851dbfa62f985d356ae9a9189535f6324b1f097733c929",
+      "run_record": "2D_3D_Lego/runs/web_scene_test_20261124_173518/runs/three_d/scene/20261124_175204_ply_color_8d63421d/pipeline3d.json",
+      "source_up_axis": "z",
+      "source_unit_mm": 1.0,
+      "source_points": 1000,
+      "options": {
+        "source_unit_mm": 1.0,
+        "source_up_axis": "z",
+        "target_width_studs": 6,
+        "poisson_depth": 7,
+        "density_quantile": 0.005,
+        "quality": "direct",
+        "duration_seconds": 12.0,
+        "color": 4,
+        "instruction_mode": "layer"
+      },
+      "legolization_version": "0.6.0",
+      "processing_versions": {
+        "python": "3.10.21",
+        "open3d": "0.19.0",
+        "numpy": "1.26.4"
+      },
+      "model": "assets/scene-direct-6.mpd"
+    },
+    {
+      "buildable": true,
+      "stable": true,
+      "instructions_status": "complete",
+      "instruction_audit_valid": true,
+      "brick_count": 9,
+      "instruction_step_count": 3,
+      "bundle_status": "complete",
+      "placement_strategy": "fast",
+      "support_mode": "table",
+      "physical_support_plate": false,
+      "hollow": false,
+      "id": "test-box-4",
+      "flow": "stl",
+      "studs": 4,
+      "source_sha256": "bd09000a61ffe10e615b50966842bbd8b0648b1410e81e10bcf6b1ecb3432b4a",
+      "model_sha256": "d14e5733b8f7de87cb4ed8be9c408a0dbe3494c7dc99b118a3480c440e0d5345",
+      "run_record": "2D_3D_Lego/runs/three_d_api_validation_20261203_104724/runs/three_d/20261203_104724_stl_94b6ad4a/pipeline3d.json",
+      "source_up_axis": "z",
+      "source_unit_mm": 1.0,
+      "source_points": null,
+      "options": {
+        "source_unit_mm": 1.0,
+        "source_up_axis": "z",
+        "target_width_studs": 4,
+        "poisson_depth": 5,
+        "density_quantile": 0.005,
+        "quality": "direct",
+        "duration_seconds": null,
+        "color": 1,
+        "instruction_mode": "layer"
+      },
+      "legolization_version": "0.6.0",
+      "processing_versions": {
+        "python": "3.10.21",
+        "open3d": "0.19.0",
+        "numpy": "1.26.4"
+      },
+      "model": "assets/test-box-4.mpd"
+    },
+    {
+      "buildable": true,
+      "stable": true,
+      "instructions_status": "partial",
+      "instruction_audit_valid": true,
+      "brick_count": 17,
+      "instruction_step_count": 2,
+      "bundle_status": "partial",
+      "placement_strategy": "fast",
+      "support_mode": "table",
+      "physical_support_plate": false,
+      "hollow": false,
+      "id": "test-sphere-plain-4",
+      "flow": "ply_plain",
+      "studs": 4,
+      "source_sha256": "e0bf9dafc9cbc7c039c75a393d288817ec2d710d906543b08b41f5d9d64b1d42",
+      "model_sha256": "34ccba00785d520799527d61b6ee024137bc1a5e5c5e8c7e05f35918ce0ed1e2",
+      "run_record": "2D_3D_Lego/runs/three_d_api_validation_20261203_104724/runs/three_d/20261203_104731_ply_plain_95d695bc/pipeline3d.json",
+      "source_up_axis": "z",
+      "source_unit_mm": 1.0,
+      "source_points": 350,
+      "options": {
+        "source_unit_mm": 1.0,
+        "source_up_axis": "z",
+        "target_width_studs": 4,
+        "poisson_depth": 5,
+        "density_quantile": 0.005,
+        "quality": "direct",
+        "duration_seconds": null,
+        "color": 1,
+        "instruction_mode": "layer"
+      },
+      "legolization_version": "0.6.0",
+      "processing_versions": {
+        "python": "3.10.21",
+        "open3d": "0.19.0",
+        "numpy": "1.26.4"
+      },
+      "model": "assets/test-sphere-plain-4.mpd"
+    },
+    {
+      "buildable": true,
+      "stable": true,
+      "instructions_status": "partial",
+      "instruction_audit_valid": true,
+      "brick_count": 36,
+      "instruction_step_count": 5,
+      "bundle_status": "partial",
+      "placement_strategy": "fast",
+      "support_mode": "table",
+      "physical_support_plate": false,
+      "hollow": false,
+      "id": "test-sphere-color-4",
+      "flow": "ply_color",
+      "studs": 4,
+      "source_sha256": "e0bf9dafc9cbc7c039c75a393d288817ec2d710d906543b08b41f5d9d64b1d42",
+      "model_sha256": "26ee1141e5edbe6949d6c4b0d2a7355b0f156586f42e3f97fc96f56d32878832",
+      "run_record": "2D_3D_Lego/runs/three_d_api_validation_20261203_104724/runs/three_d/20261203_104736_ply_color_dd6f6e2d/pipeline3d.json",
+      "source_up_axis": "z",
+      "source_unit_mm": 1.0,
+      "source_points": 350,
+      "options": {
+        "source_unit_mm": 1.0,
+        "source_up_axis": "z",
+        "target_width_studs": 4,
+        "poisson_depth": 5,
+        "density_quantile": 0.005,
+        "quality": "direct",
+        "duration_seconds": null,
+        "color": 1,
+        "instruction_mode": "layer",
+        "palette_exposure_stops": null
+      },
+      "legolization_version": "0.6.0",
+      "processing_versions": {
+        "python": "3.10.21",
+        "open3d": "0.19.0",
+        "numpy": "1.26.4"
+      },
+      "model": "assets/test-sphere-color-4.mpd"
+    }
+  ],
+  "scene_selection": {
+    "mask_count": 2,
+    "selected_instance": 1,
+    "picked_point": 1200,
+    "selected_points": 1000,
+    "scene_sha256": "ab7c221ab0579750ec044e7ed4656ce24edac6e8e0fd54c65839e8ba4aefc911"
+  },
+  "assets": {
+    "assets/bunny-12.mpd": {
+      "sha256": "69cb8efd91a218f2724af7bef9a42014bd3d6fd11c0cb681815f3e1a14889090",
+      "bytes": 6529
+    },
+    "assets/bunny-12.png": {
+      "sha256": "5849407dc624ed40afdfb1fdb0fb539164d1c466620f7dd3e495da074d4b69bc",
+      "bytes": 5149
+    },
+    "assets/bunny-64.ldr": {
+      "sha256": "54f382a1fa43bad6d7f3551c868b9d6b5c978d4260e55db9cc36eee094c64283",
+      "bytes": 371090
+    },
+    "assets/bunny-8.mpd": {
+      "sha256": "065cf3631101ebaf48a939f05a9d176715573df8862a25a584a0e72cd7068078",
+      "bytes": 3261
+    },
+    "assets/bunny.stl": {
+      "sha256": "f717379df9c360bc261562db05d79e7a46529547f2f10753a5121d00c871d9fb",
+      "bytes": 3472634
+    },
+    "assets/rhino-12.mpd": {
+      "sha256": "c96d4a20bb58b5448fdf05fef362fffedc468d4b34694b262c5367d4ae1aba04",
+      "bytes": 2206
+    },
+    "assets/rhino-12.png": {
+      "sha256": "9486d98502a945fee3c4a3a5e37fd32b89d5049ab90450af3b3023c8f0b4d41c",
+      "bytes": 3780
+    },
+    "assets/rhino-16.mpd": {
+      "sha256": "549b643789f1ba8a4649046cc489f1599c3f6a756f7db50f6a664bc5729994f3",
+      "bytes": 3716
+    },
+    "assets/rhino-64.ldr": {
+      "sha256": "76e001883cb922c0254ce8434f09b67de56f0de1ce5650e43c617b71c9ca712a",
+      "bytes": 181769
+    },
+    "assets/rhino-64.png": {
+      "sha256": "ebaab8f74c77fbdc2ba891a3a3717f6c942b2bc00b525e317afef99e32be0d2e",
+      "bytes": 8061
+    },
+    "assets/rhino.ply": {
+      "sha256": "ceebef154af86bf4d3716352828602befc6b9f812096685c3ddd04319c13c02b",
+      "bytes": 395013
+    },
+    "assets/scene-direct-6.mpd": {
+      "sha256": "3db1eac99dba2565dd851dbfa62f985d356ae9a9189535f6324b1f097733c929",
+      "bytes": 2760
+    },
+    "assets/scene-direct-6.png": {
+      "sha256": "9f6e4ee59757085b32891502b7d3979179e414e39c493d98cc0664c109b71ed9",
+      "bytes": 4470
+    },
+    "assets/scene-workflow.png": {
+      "sha256": "f1fcb88e0cd1c5967422b0d712a9fd4fa446fa1e848b15943c7149afce6a3086",
+      "bytes": 23499
+    },
+    "assets/test-box-4.mpd": {
+      "sha256": "d14e5733b8f7de87cb4ed8be9c408a0dbe3494c7dc99b118a3480c440e0d5345",
+      "bytes": 557
+    },
+    "assets/test-box-4.png": {
+      "sha256": "39b09d923ddedcb4ab8454daf8a1047a3c77a971fef139d75235d648ec5f4ef5",
+      "bytes": 3289
+    },
+    "assets/test-box.stl": {
+      "sha256": "bd09000a61ffe10e615b50966842bbd8b0648b1410e81e10bcf6b1ecb3432b4a",
+      "bytes": 684
+    },
+    "assets/test-sphere-color-4.mpd": {
+      "sha256": "26ee1141e5edbe6949d6c4b0d2a7355b0f156586f42e3f97fc96f56d32878832",
+      "bytes": 2225
+    },
+    "assets/test-sphere-plain-4.mpd": {
+      "sha256": "34ccba00785d520799527d61b6ee024137bc1a5e5c5e8c7e05f35918ce0ed1e2",
+      "bytes": 1135
+    },
+    "assets/test-sphere.ply": {
+      "sha256": "e0bf9dafc9cbc7c039c75a393d288817ec2d710d906543b08b41f5d9d64b1d42",
+      "bytes": 18113
+    },
+    "assets/tiko-10.mpd": {
+      "sha256": "d0b89bbaf1a1b64d07b59b7e06164e245448c8a2fed44aedcb5b30ddc9dcc466",
+      "bytes": 6184
+    },
+    "assets/tiko-10.png": {
+      "sha256": "10476a73d08dfad31d1adef9f6a31527b9a407e13a0263b7e64d2b4c637b2239",
+      "bytes": 4973
+    },
+    "assets/tiko-12-color.mpd": {
+      "sha256": "2be3c86420bcc0ec9a7583fb2206f04dad003b570aa7ab0fc9b61dcad21a4d00",
+      "bytes": 8089
+    },
+    "assets/tiko-64-atlas.png": {
+      "sha256": "28addab60ac220302086606047b5b49e2b0a4d839e30b9f315c3fea1861cb064",
+      "bytes": 637082
+    },
+    "assets/tiko-64-color.ldr": {
+      "sha256": "402d9443980e2a8fc309d3b211dab704801405163ef3f5323b32d49fece5aecd",
+      "bytes": 438076
+    },
+    "assets/tiko-64-color.png": {
+      "sha256": "bf1eb91416835223fb85436a51c3d488f1b12589042109439bf2e4087b36da37",
+      "bytes": 13641
+    },
+    "assets/tiko_10000_points.ply": {
+      "sha256": "4162095b9edf9527227731b94515afd604ca4c64b4bb4867416ac9003a6d2fec",
+      "bytes": 369765
+    },
+    "assets/tiko_50000_points.ply": {
+      "sha256": "895ad4e9d44cacafef3e73dfa9a438804175fa4ce43235c0b16efa844ed002ca",
+      "bytes": 1847267
+    },
+    "assets/two-spheres-6.mpd": {
+      "sha256": "136af4dded267f996cf631113a4f625f71aad6ae56bfd28079bdfbb93781b9ff",
+      "bytes": 3112
+    },
+    "assets/two-spheres-instance-1.ply": {
+      "sha256": "75d2ab16e252f082898963f0e7d5624e6a23b0c8fd7c2d8be924358f04813331",
+      "bytes": 27207
+    },
+    "assets/two-spheres-masks.npz": {
+      "sha256": "de77bd021a6e1ab267a20a92a22bc3cf3102ef0d8d13a8657431b34fcb348b36",
+      "bytes": 534
+    },
+    "assets/two-spheres.ply": {
+      "sha256": "ab7c221ab0579750ec044e7ed4656ce24edac6e8e0fd54c65839e8ba4aefc911",
+      "bytes": 59607
+    }
+  }
+}

@@ -1,0 +1,3 @@
+# Preserve the byte checksums recorded for downloadable assets.
+assets/** -text -diff
+POINT-SAM-LICENSE.txt -text

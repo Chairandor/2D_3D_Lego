@@ -2,6 +2,8 @@
 
 把单张主体图片转换为带颜色的 3D 模型，再转换成 LEGO 模型的实验流水线。
 
+**[公开示例](docs/examples/README.md)** · [场景分割示例](docs/examples/scenes.md)
+
 目前的主路线：
 
 ```text

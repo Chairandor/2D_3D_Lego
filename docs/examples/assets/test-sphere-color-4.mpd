@@ -1,0 +1,72 @@
+0 FILE model.mpd
+0 model
+0 Name: model.mpd
+0 Author: legolization
+0 !LDRAW_ORG Unofficial_Model
+0 !LICENSE Licensed under GPL-3.0-or-later
+1 1 20 -24 40 0 0 -1 0 1 0 1 0 0 3622.dat
+1 320 40 -24 20 1 0 0 0 1 0 0 0 1 3005.dat
+1 4 50 -24 40 1 0 0 0 1 0 0 0 1 3004.dat
+0 STEP
+1 4 60 -24 20 1 0 0 0 1 0 0 0 1 3005.dat
+1 26 40 -24 60 1 0 0 0 1 0 0 0 1 3005.dat
+1 4 60 -24 60 1 0 0 0 1 0 0 0 1 3005.dat
+0 STEP
+1 16 0 -24 0 1 0 0 0 1 0 0 0 1 model-sub-1.ldr
+0 STEP
+1 16 0 -24 0 1 0 0 0 1 0 0 0 1 model-sub-2.ldr
+0 STEP
+1 1 20 -96 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 4 50 -96 0 1 0 0 0 1 0 0 0 1 3004.dat
+1 4 40 -96 20 1 0 0 0 1 0 0 0 1 3005.dat
+1 4 70 -96 40 0 0 -1 0 1 0 1 0 0 3002.dat
+1 1 20 -96 80 1 0 0 0 1 0 0 0 1 3005.dat
+1 4 50 -96 80 1 0 0 0 1 0 0 0 1 3004.dat
+0 STEP
+0 NOFILE
+0 FILE model-sub-1.ldr
+0 model-sub-1
+0 Name: model-sub-1.ldr
+0 Author: legolization
+0 !LDRAW_ORG Unofficial_Model
+0 !LICENSE Licensed under GPL-3.0-or-later
+1 1 20 -24 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 4 50 -24 0 1 0 0 0 1 0 0 0 1 3004.dat
+1 320 30 -24 20 1 0 0 0 1 0 0 0 1 3004.dat
+0 STEP
+1 1 0 -24 30 0 0 -1 0 1 0 1 0 0 3004.dat
+1 1 20 -24 40 1 0 0 0 1 0 0 0 1 3005.dat
+1 1 10 -24 60 1 0 0 0 1 0 0 0 1 3004.dat
+1 1 30 -24 80 1 0 0 0 1 0 0 0 1 3004.dat
+0 STEP
+1 4 60 -48 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 1 10 -48 40 1 0 0 0 1 0 0 0 1 3004.dat
+1 1 0 -48 60 1 0 0 0 1 0 0 0 1 3005.dat
+1 1 20 -48 70 0 0 -1 0 1 0 1 0 0 3004.dat
+1 320 40 -48 80 1 0 0 0 1 0 0 0 1 3005.dat
+0 STEP
+1 1 20 -48 10 0 0 -1 0 1 0 1 0 0 3004.dat
+1 4 40 -48 10 0 0 -1 0 1 0 1 0 0 3004.dat
+1 1 0 -48 20 1 0 0 0 1 0 0 0 1 3005.dat
+0 STEP
+1 1 10 -72 40 0 0 -1 0 1 0 1 0 0 3002.dat
+0 STEP
+0 NOFILE
+0 FILE model-sub-2.ldr
+0 model-sub-2
+0 Name: model-sub-2.ldr
+0 Author: legolization
+0 !LDRAW_ORG Unofficial_Model
+0 !LICENSE Licensed under GPL-3.0-or-later
+1 4 60 -24 50 0 0 -1 0 1 0 1 0 0 3010.dat
+1 4 80 -24 40 0 0 -1 0 1 0 1 0 0 3622.dat
+1 26 40 -24 50 0 0 -1 0 1 0 1 0 0 3004.dat
+0 STEP
+1 4 70 -48 20 1 0 0 0 1 0 0 0 1 3004.dat
+1 4 60 -48 50 1 0 0 0 1 0 0 0 1 3002.dat
+1 4 60 -48 80 1 0 0 0 1 0 0 0 1 3005.dat
+0 STEP
+1 1 40 -72 40 1 0 0 0 1 0 0 0 1 3005.dat
+1 320 40 -72 60 1 0 0 0 1 0 0 0 1 3005.dat
+0 STEP
+0 NOFILE
