@@ -30,8 +30,11 @@ def validate_options(flow: str, options: dict) -> dict:
                                   ("target_width_studs", 4, 64, True),
                                   ("poisson_depth", 5, 10, True),
                                   ("density_quantile", 0, .2, False),
-                                  ("duration_seconds", 5, 3600, False),
                                   ("color", 0, 10000, True))
+    if result["duration_seconds"] is not None:
+        ranges += (("duration_seconds", 5, 3600, False),)
+    elif result["quality"] != "direct":
+        raise ValueError("无时间限制仅适用于单策略求解")
     if flow == "ply_color" and result["palette_exposure_stops"] is not None:
         ranges += (("palette_exposure_stops", -3., 3., False),)
     for key, low, high, integer in ranges:

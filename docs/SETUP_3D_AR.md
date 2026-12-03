@@ -1,6 +1,6 @@
 # 三维核心与 ArUco 源码部署
 
-2026-11-06 将原 LEGOLIZER 的 `src/legolizer/`、`aruco_lego/` 源码纳入本仓库。保留 orientation、LDraw 几何读取、依赖声明与测试。UI 使用现有图片、3D、ArUco 三个标签。
+本仓库包含原 LEGOLIZER 的 `src/legolizer/`、`aruco_lego/` 源码及其依赖声明和测试。工作台提供图片、3D 文件、场景分割与 ArUco 四个标签。
 
 ## 路径
 
@@ -36,7 +36,7 @@ py -3.11 -m venv .venv-3d
 
 LEGO 生成仍使用独立的 legolization 环境。按 [部署说明](SETUP.md) 和 `upstream.lock.json` 准备 `legolization/`；兼容原核心根目录的 `research/opensource/legolization/` 布局。第三方源码和权重没有复制进本次新增目录。
 
-原 Bunny / Rhino / Tiko 数据、根目录 LDR 模型和运行结果不包含在此次源码上传中。可以在网页上传自己的 STL / 点云 PLY 或 LDR / MPD；缺少默认示例文件时需选自己的输入。上传后明确确认源单位和上轴；LEGO 使用毫米、Z-up、8×8×9.6 mm 体素及 table 条件。
+[公开示例](examples/README.md) 提供可分发的 Bunny、Rhino 和 Tiko 输入及 LEGO 输出。独立安装可下载示例文件并上传到 3D 文件页，ArUco 页支持上传 LDR / MPD。3D 文件页可在「源文件与重建设置」确认源单位和上轴。LEGO 使用毫米、Z-up、8×8×9.6 mm 体素及 table 条件。
 
 ## ArUco 环境
 

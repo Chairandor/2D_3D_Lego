@@ -105,8 +105,11 @@ def read_booklet(result_path: Path, source_hash: str, root: Path) -> dict | None
             })
         if sum(s["quantity"] for s in steps) != bom["brick_count"]:
             return None
+        report = (run / "stability_report.html").resolve()
+        report_url = file_url(report) if report.is_relative_to(root.resolve()) and report.is_file() else None
         return {"source_sha256": source_hash, "steps": steps, "pdf_url": file_url(pdf),
-                "stability": summary.get("status", row.get("stability_status", "PENDING"))}
+                "stability": summary.get("status", row.get("stability_status", "PENDING")),
+                "stability_report_url": report_url}
     except (OSError, ValueError, KeyError, TypeError):
         return None
 

@@ -1,10 +1,8 @@
-import {request, uploadFile, Viewport} from './three-pipeline.js';
+import {request, updateGuide, uploadFile, Viewport} from './three-pipeline.js';
 
 const $ = id => document.getElementById(id);
-const settings = {target_width_studs: 'sceneStuds', source_unit_mm: 'sceneUnit',
-    duration_seconds: 'sceneDuration', palette_exposure_stops: 'sceneExposure'};
 const command = $('sceneConvert');
-const layout = $('sceneQuickLayout');
+const studs = $('sceneStuds');
 const fileInput = $('sceneObjectFile');
 const frame = $('sceneExplorerFrame');
 const stop = $('sceneStop');
@@ -33,9 +31,9 @@ function updateControls() {
     const ownRun = activeJob && activeJob.output === run;
     fileInput.disabled = loading || starting || Boolean(ownRun);
     $('sceneChoose').disabled = fileInput.disabled;
-    layout.disabled = command.disabled = loading || starting || Boolean(activeJob) || !object;
-    stop.disabled = starting || stopping || !activeJob;
-    stop.textContent = ownRun || !activeJob ? '停止' : '停止当前 3D 任务';
+    command.disabled = loading || starting || Boolean(activeJob) || !object;
+    stop.hidden = !ownRun;
+    stop.disabled = starting || stopping || !ownRun;
     const busy = $('sceneBusy');
     const note = activeJob && !ownRun ? '另一个 3D 任务正在运行。可先导入点云，任务结束后即可生成。' : '';
     if (busy.textContent !== note) busy.textContent = note;
@@ -72,6 +70,7 @@ async function useObject(load) {
         assetsKey = '';
         $('sceneAssets').replaceChildren();
         $('sceneDownloads').replaceChildren();
+        updateGuide($('sceneGuide'), {}, '');
         $('sceneTextureView').hidden = true;
         $('sceneResultView').hidden = false;
         $('sceneResultTitle').textContent = '彩色 LEGO';
@@ -169,6 +168,7 @@ async function pollRun() {
                 source?.load(input).catch(() => {});
             }
             renderAssets(assets);
+            updateGuide($('sceneGuide'), status, object?.name || '场景目标');
             const note = status.message || (status.running ? '正在转换…' : status.status);
             if (!stopping) setStatus(note);
         }
@@ -182,25 +182,19 @@ async function pollRun() {
     }
 }
 
-async function startConversion(layoutOnly = false) {
+async function startConversion() {
     if (!object || loading || starting || activeJob) return;
-    const fields = Object.values(settings).map(id => $(id));
-    if (fields.some(field => !field.reportValidity())) {
-        setStatus('请检查转换参数。');
-        return;
-    }
-    const options = {source_up_axis: $('sceneUpAxis').value};
-    for (const [name, id] of Object.entries(settings)) {
-        options[name] = $(id).value === '' ? null : Number($(id).value);
-    }
+    if (!studs.reportValidity()) return;
+    const options = {target_width_studs: Number(studs.value)};
     starting = true;
     clearTimeout(polling);
     ++statusRequest;
     run = null;
+    updateGuide($('sceneGuide'), {}, '');
     updateControls();
     setStatus('正在提交有色 PLY 转换…');
     try {
-        const started = await request('/api/3d/start', {flow: 'ply_color', workflow: 'scene', source: object.path, options, layout_only: layoutOnly});
+        const started = await request('/api/3d/start', {flow: 'ply_color', workflow: 'scene', source: object.path, options});
         run = started.output;
         activeJob = {output: run, workflow: 'scene'};
     } catch (error) {
@@ -212,10 +206,9 @@ async function startConversion(layoutOnly = false) {
     }
 }
 command.onclick = () => startConversion();
-layout.onclick = () => startConversion(true);
 
 stop.onclick = async () => {
-    if (!activeJob || stopping) return;
+    if (!activeJob || activeJob.output !== run || stopping) return;
     const output = activeJob.output;
     stopping = true;
     updateControls();

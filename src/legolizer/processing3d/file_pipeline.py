@@ -62,12 +62,69 @@ def _cloud_stats(cloud: o3d.geometry.PointCloud) -> dict:
                 extent_mm=np.ptp(points, axis=0).tolist(), finite=True)
 
 
+def _reuse_geometry(state: dict, checkpoint: Path | None, target: str | None) -> dict[str, Path]:
+    """Reuse only the compatible, completed prerequisites of the requested stage."""
+    if checkpoint is None:
+        return {}
+    checkpoint = checkpoint.resolve()
+    try:
+        previous = json.loads((checkpoint / "pipeline3d.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if previous.get("flow") != state["flow"] or previous.get("source_sha256") != state["source_sha256"]:
+        return {}
+    old_options = previous.get("options", {})
+    completed = {row["id"]: row for row in previous.get("stages", []) if row["status"] == "complete"}
+    report = previous.get("report", {})
+    coordinate_keys = ("source_to_processing", "source_up_axis", "source_unit_mm", "unit", "up_axis", "orientation", "color_policy")
+    coordinates = previous.get("coordinates", {})
+    requirements = (
+        ("source", ("source_unit_mm", "source_up_axis"), ("original", "source"), ("source", "instance_extraction")),
+        ("mesh", () if state["flow"] == "stl" else ("poisson_depth", "density_quantile"),
+         ("mesh_ply",), ("mesh", "reconstruction", "color_transfer")),
+        ("texture", (), ("texture", "atlas", "obj"), ("texture",)),
+    )
+    files = {}
+    reused = []
+    for name, options, required, reports in requirements:
+        if name == target or name not in completed or any(old_options.get(key) != state["options"][key] for key in options):
+            break
+        assets = [asset for asset in previous.get("assets", []) if asset["stage"] == name]
+        paths = {asset["id"]: Path(asset["path"]).resolve() for asset in assets}
+        valid = {key for key, path in paths.items() if path.is_relative_to(checkpoint.parent) and path.is_file()}
+        if not set(required) <= valid or name not in report:
+            break
+        if name == "source" and not all(key in coordinates for key in coordinate_keys):
+            break
+        if name == "texture":
+            info = report["texture"]
+            if not all((paths["atlas"].parent / info[key]).is_file() for key in ("obj", "texture")):
+                break
+        state["assets"].extend(asset for asset in assets if asset["id"] in valid)
+        state["report"].update({key: report[key] for key in reports if key in report})
+        next(stage for stage in state["stages"] if stage["id"] == name).update(completed[name])
+        files.update({key: paths[key] for key in valid})
+        reused.append(name)
+    if reused:
+        state["coordinates"] = {key: coordinates[key] for key in coordinate_keys}
+        state["continued_from"] = str(checkpoint)
+        state["reused_stages"] = reused
+    return files
+
+
 def run_pipeline(source: Path, output: Path, flow: str, options: dict,
-                 *, prepare_only: bool = False, layout_only: bool = False, project_dir: Path = DEFAULT_PROJECT_DIR) -> dict:
+                 *, prepare_only: bool = False, layout_only: bool = False, project_dir: Path = DEFAULT_PROJECT_DIR,
+                 target_stage: str | None = None, checkpoint: Path | None = None) -> dict:
     """处理原文件副本、输出各阶段预览、颜色资产、体素和后端审计。"""
     options = validate_options(flow, options)
     if prepare_only and layout_only:
         raise ValueError("请选择几何预览或 LEGO 布局预览")
+    if target_stage is not None and (target_stage not in {"mesh", "texture", "lego"}
+                                     or (target_stage == "texture" and flow != "ply_color")
+                                     or prepare_only or layout_only):
+        raise ValueError("请选择当前路径可执行的转换阶段")
+    if layout_only and options["duration_seconds"] is None:
+        raise ValueError("快速布局接口需要指定运行时限")
     requested_studs = options["target_width_studs"]
     layout_studs = min(requested_studs, 24) if layout_only else requested_studs
     source, output = source.resolve(), output.resolve()
@@ -95,6 +152,8 @@ def run_pipeline(source: Path, output: Path, flow: str, options: dict,
                  status="running", started=time.time(), ended=None, stages=stages, assets=[],
                  report={}, output=str(output), message="读取输入", random_seed=0,
                  versions=dict(python=platform.python_version(), open3d=o3d.__version__, numpy=np.__version__))
+    if target_stage:
+        state["target_stage"] = target_stage
     is_color = flow == "ply_color"
     is_tiko = is_color and state["source_sha256"] in TIKO_COLOR_HASHES
     preset = archived_tiko_assets(Path(__file__).resolve().parents[3], state["source_sha256"], options) if is_tiko else None
@@ -113,115 +172,146 @@ def run_pipeline(source: Path, output: Path, flow: str, options: dict,
         state["assets"].append(dict(id=key, label=label, path=str(path), kind=kind, stage=stage_id, **detail))
         save()
 
+    def finish_stage(label: str) -> dict:
+        state.update(status="stage_complete", ended=time.time(), message=label + "已完成")
+        save()
+        return state
+
     try:
-        stage("source")
-        original = output / "source" / ("original" + source.suffix.lower())
-        original.parent.mkdir(parents=True)
-        shutil.copy2(source, original)
-        asset("original", "原文件下载", original, "file", "source")
-        unit = options["source_unit_mm"]
-        axis = options["source_up_axis"]
-        orientation = {"selection_source": "user_manual", "selected_axis": axis}
-        if flow == "stl":
-            raw = read_mesh(original)
-            if axis == "auto":
-                orientation = score_mesh_orientations(raw)
-                if orientation["ambiguous"]:
-                    raise ValueError("无法可靠自动确定朝向，请手动选择源上轴")
-                axis = orientation["selected_axis"]
-                orientation["selection_source"] = "geometry_auto"
-            source_matrix = orientation_matrix(axis)
-            source_matrix[:3, :3] *= unit
-            raw.transform(source_matrix)
-            stats = mesh_stats(raw)
-            preview = export_preview_glb(raw, output / "source" / "original_preview.glb")
-            asset("source", "原始 STL", preview, "mesh", "source", stats=stats,
-                  note="原始几何，仅换算单位和显示上轴；原文件独立保留")
+        cached = _reuse_geometry(state, checkpoint, target_stage)
+        raw = None
+        if "source" in cached:
+            original = cached["original"]
+            transform_info = state["coordinates"]
+            source_matrix = np.asarray(transform_info["source_to_processing"])
+            atomic_json(output / "transform.json", transform_info)
         else:
-            raw = o3d.io.read_point_cloud(str(original))
-            stats = _cloud_stats(raw)
-            if flow == "ply_color" and not raw.has_colors():
-                raise ValueError("有色 PLY 路径需要 RGB；这份点云没有颜色，请选择无色路径")
-            source_matrix = orientation_matrix(axis)
-            source_matrix[:3, :3] *= unit
-            raw.transform(source_matrix)
-            if flow == "ply_plain":
-                raw.colors = o3d.utility.Vector3dVector(np.empty((0, 3)))
-            stats = {**_cloud_stats(raw), "source_has_colors": stats["has_colors"],
-                     "color_policy": "preserve" if flow == "ply_color" else "ignore"}
-            points_path = output / "source" / "points_mm.ply"
-            if not o3d.io.write_point_cloud(str(points_path), raw):
-                raise RuntimeError("点云副本写出失败")
-            asset("source", "原始彩色点云" if flow == "ply_color" else "原始点云（单色路径）",
-                  points_path, "points", "source", stats=stats,
-                  note="此路径忽略原文件 RGB" if flow == "ply_plain" and stats["source_has_colors"] else "保留输入 RGB" if flow == "ply_color" else "无色点云")
-        state["report"]["source"] = stats
-        if flow == "ply_color":
-            extraction = source.with_suffix(".json")
-            if extraction.is_file() and extraction.stat().st_size <= 16384:
-                try:
-                    origin = json.loads(extraction.read_text(encoding="utf-8"))
-                except (OSError, ValueError):
-                    origin = None
-                if (isinstance(origin, dict) and origin.get("method") == "openmask3d"
-                        and origin.get("path") == str(source) and origin.get("points") == stats["points"]):
-                    state["report"]["instance_extraction"] = origin
-        transform_info = dict(source_to_processing=source_matrix.tolist(), source_up_axis=axis,
-                              source_unit_mm=unit, unit="mm", up_axis="z", orientation=orientation,
-                              color_policy=stats.get("color_policy", "single"))
-        state["coordinates"] = transform_info
-        atomic_json(output / "transform.json", transform_info)
-        stage("source", "complete", stats=stats)
-        stage("mesh")
-        mesh_dir = output / "mesh"
-        mesh_dir.mkdir()
-        mesh_path = mesh_dir / "reconstructed_mm.ply"
-        if flow == "stl":
-            mesh = o3d.geometry.TriangleMesh(raw)
-            cleanup_mesh(mesh)
-            write_mesh(mesh_path, mesh)
-        else:
-            if preset:
-                mesh, removed = archived_tiko_mesh(preset[0])
-                reconstruction = dict(method="saved-poisson", mesh_source=str(preset[0]), removed_faces=removed,
-                                      poisson_depth=options["poisson_depth"], density_quantile=options["density_quantile"])
+            stage("source")
+            original = output / "source" / ("original" + source.suffix.lower())
+            original.parent.mkdir(parents=True)
+            shutil.copy2(source, original)
+            asset("original", "原文件下载", original, "file", "source")
+            unit = options["source_unit_mm"]
+            axis = options["source_up_axis"]
+            orientation = {"selection_source": "user_manual", "selected_axis": axis}
+            if flow == "stl":
+                raw = read_mesh(original)
+                if axis == "auto":
+                    orientation = score_mesh_orientations(raw)
+                    if orientation["ambiguous"]:
+                        raise ValueError("无法可靠自动确定朝向，请手动选择源上轴")
+                    axis = orientation["selected_axis"]
+                    orientation["selection_source"] = "geometry_auto"
+                source_matrix = orientation_matrix(axis)
+                source_matrix[:3, :3] *= unit
+                raw.transform(source_matrix)
+                stats = mesh_stats(raw)
+                preview = export_preview_glb(raw, output / "source" / "original_preview.glb")
+                asset("source", "原始 STL", preview, "mesh", "source", stats=stats,
+                      note="原始几何，仅换算单位和显示上轴；原文件独立保留")
             else:
-                o3d.utility.random.seed(0)
-                mesh, reconstruction = reconstruct_poisson_local(
-                    raw, poisson_depth=options["poisson_depth"], density_quantile=options["density_quantile"])
+                raw = o3d.io.read_point_cloud(str(original))
+                stats = _cloud_stats(raw)
+                if flow == "ply_color" and not raw.has_colors():
+                    raise ValueError("有色 PLY 路径需要 RGB；这份点云没有颜色，请选择无色路径")
+                source_matrix = orientation_matrix(axis)
+                source_matrix[:3, :3] *= unit
+                raw.transform(source_matrix)
+                if flow == "ply_plain":
+                    raw.colors = o3d.utility.Vector3dVector(np.empty((0, 3)))
+                stats = {**_cloud_stats(raw), "source_has_colors": stats["has_colors"],
+                         "color_policy": "preserve" if flow == "ply_color" else "ignore"}
+                points_path = output / "source" / "points_mm.ply"
+                if not o3d.io.write_point_cloud(str(points_path), raw):
+                    raise RuntimeError("点云副本写出失败")
+                asset("source", "原始彩色点云" if flow == "ply_color" else "原始点云（单色路径）",
+                      points_path, "points", "source", stats=stats,
+                      note="此路径忽略原文件 RGB" if flow == "ply_plain" and stats["source_has_colors"] else "保留输入 RGB" if flow == "ply_color" else "无色点云")
+            state["report"]["source"] = stats
+            if flow == "ply_color":
+                extraction = source.with_suffix(".json")
+                if extraction.is_file() and extraction.stat().st_size <= 16384:
+                    try:
+                        origin = json.loads(extraction.read_text(encoding="utf-8"))
+                    except (OSError, ValueError):
+                        origin = None
+                    if (isinstance(origin, dict) and origin.get("method") == "openmask3d"
+                            and origin.get("path") == str(source) and origin.get("points") == stats["points"]):
+                        state["report"]["instance_extraction"] = origin
+            transform_info = dict(source_to_processing=source_matrix.tolist(), source_up_axis=axis,
+                                  source_unit_mm=unit, unit="mm", up_axis="z", orientation=orientation,
+                                  color_policy=stats.get("color_policy", "single"))
+            state["coordinates"] = transform_info
+            atomic_json(output / "transform.json", transform_info)
+            stage("source", "complete", stats=stats)
+        if "mesh_ply" in cached:
+            mesh_path = cached["mesh_ply"]
+            mesh = read_mesh(mesh_path)
+        else:
+            if raw is None:
+                if flow == "stl":
+                    raw = read_mesh(original)
+                    raw.transform(source_matrix)
+                else:
+                    raw = o3d.io.read_point_cloud(str(cached["source"]))
+            stage("mesh")
+            mesh_dir = output / "mesh"
+            mesh_dir.mkdir()
+            mesh_path = mesh_dir / "reconstructed_mm.ply"
+            if flow == "stl":
+                mesh = o3d.geometry.TriangleMesh(raw)
+                cleanup_mesh(mesh)
+                write_mesh(mesh_path, mesh)
+            else:
+                if preset:
+                    mesh, removed = archived_tiko_mesh(preset[0])
+                    reconstruction = dict(method="saved-poisson", mesh_source=str(preset[0]), removed_faces=removed,
+                                          poisson_depth=options["poisson_depth"], density_quantile=options["density_quantile"])
+                else:
+                    o3d.utility.random.seed(0)
+                    mesh, reconstruction = reconstruct_poisson_local(
+                        raw, poisson_depth=options["poisson_depth"], density_quantile=options["density_quantile"])
+                    if is_color:
+                        mesh = split_vertex_fans(cleanup_mesh(mesh))
+                state["report"]["reconstruction"] = dict(reconstruction, profile=POINT_CLOUD_MESH_PROFILE)
                 if is_color:
-                    mesh = split_vertex_fans(cleanup_mesh(mesh))
-            state["report"]["reconstruction"] = dict(reconstruction, profile=POINT_CLOUD_MESH_PROFILE)
-            if is_color:
-                state["report"]["color_transfer"] = transfer_point_colors(mesh, raw)
-            else:
-                mesh.vertex_colors = o3d.utility.Vector3dVector(np.empty((0, 3)))
-            write_mesh(mesh_path, mesh)
-        mesh_info = mesh_stats(mesh)
-        mesh_view = export_preview_glb(mesh, mesh_dir / "mesh_preview.glb")
-        write_mesh(mesh_dir / "mesh_mm.stl", mesh)
-        asset("mesh", "彩色重建 Mesh" if flow == "ply_color" else "处理后 Mesh", mesh_view, "mesh", "mesh", stats=mesh_info)
-        asset("mesh_ply", "Mesh PLY 下载", mesh_path, "file", "mesh")
-        asset("mesh_stl", "Mesh STL 下载（不含颜色）", mesh_dir / "mesh_mm.stl", "file", "mesh")
-        state["report"]["mesh"] = mesh_info
-        stage("mesh", "complete", stats=mesh_info)
+                    state["report"]["color_transfer"] = transfer_point_colors(mesh, raw)
+                else:
+                    mesh.vertex_colors = o3d.utility.Vector3dVector(np.empty((0, 3)))
+                write_mesh(mesh_path, mesh)
+            mesh_info = mesh_stats(mesh)
+            mesh_view = export_preview_glb(mesh, mesh_dir / "mesh_preview.glb")
+            write_mesh(mesh_dir / "mesh_mm.stl", mesh)
+            asset("mesh", "彩色重建 Mesh" if flow == "ply_color" else "处理后 Mesh", mesh_view, "mesh", "mesh", stats=mesh_info)
+            asset("mesh_ply", "Mesh PLY 下载", mesh_path, "file", "mesh")
+            asset("mesh_stl", "Mesh STL 下载（不含颜色）", mesh_dir / "mesh_mm.stl", "file", "mesh")
+            state["report"]["mesh"] = mesh_info
+            stage("mesh", "complete", stats=mesh_info)
+        if target_stage == "mesh":
+            return finish_stage("Mesh")
         if is_color:
-            stage("texture")
-            texture_dir = output / "texture"
-            if preset:
-                texture_dir.mkdir()
-                for name in UV_BUNDLE_FILES:
-                    shutil.copy2(preset[1] / name, texture_dir / name)
-                texture_info = uv_atlas_info(mesh, texture_dir)
-                texture_info["archived_from"] = str(preset[1])
+            if "atlas" in cached:
+                texture_dir = cached["atlas"].parent
+                texture_info = state["report"]["texture"]
             else:
-                texture_info = bake_uv_atlas(mesh, texture_dir)
-            state["report"]["texture"] = texture_info
-            asset("texture", "UV 贴图 Mesh", texture_dir / texture_info["glb"], "mesh", "texture",
-                  note=texture_info["note"], stats={"atlas": texture_info["atlas_size"]})
-            asset("atlas", "点云 RGB 烘焙贴图", texture_dir / texture_info["texture"], "image", "texture")
-            asset("obj", "带贴图 OBJ 资源包", texture_dir / texture_info["archive"], "file", "texture")
-            stage("texture", "complete", stats=texture_info)
+                stage("texture")
+                texture_dir = output / "texture"
+                if preset:
+                    texture_dir.mkdir()
+                    for name in UV_BUNDLE_FILES:
+                        shutil.copy2(preset[1] / name, texture_dir / name)
+                    texture_info = uv_atlas_info(mesh, texture_dir)
+                    texture_info["archived_from"] = str(preset[1])
+                else:
+                    texture_info = bake_uv_atlas(mesh, texture_dir)
+                state["report"]["texture"] = texture_info
+                asset("texture", "UV 贴图 Mesh", texture_dir / texture_info["glb"], "mesh", "texture",
+                      note=texture_info["note"], stats={"atlas": texture_info["atlas_size"]})
+                asset("atlas", "点云 RGB 烘焙贴图", texture_dir / texture_info["texture"], "image", "texture")
+                asset("obj", "带贴图 OBJ 资源包", texture_dir / texture_info["archive"], "file", "texture")
+                stage("texture", "complete", stats=texture_info)
+            if target_stage == "texture":
+                return finish_stage("贴图")
         if prepare_only:
             state.update(status="prepared", ended=time.time(), message="几何已准备，可开始求解 LEGO")
             save()
@@ -325,12 +415,15 @@ def main() -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--prepare-only", action="store_true")
     mode.add_argument("--layout-only", action="store_true")
+    mode.add_argument("--target-stage", choices=("mesh", "texture", "lego"))
+    parser.add_argument("--continue-from", type=Path)
     args = parser.parse_args()
     try:
         result = run_pipeline(args.source, args.output, args.flow, json.loads(args.options),
-                              prepare_only=args.prepare_only, layout_only=args.layout_only, project_dir=args.project_dir)
+                              prepare_only=args.prepare_only, layout_only=args.layout_only, project_dir=args.project_dir,
+                              target_stage=args.target_stage, checkpoint=args.continue_from)
         print(json.dumps(dict(status=result["status"], output=str(args.output)), ensure_ascii=False))
-        return 0 if result["status"] in {"complete", "prepared", "preview"} else int(result["report"].get("legolization", {}).get("exit_code", 3))
+        return 0 if result["status"] in {"complete", "prepared", "preview", "stage_complete"} else int(result["report"].get("legolization", {}).get("exit_code", 3))
     except Exception:
         traceback.print_exc()
         return 1

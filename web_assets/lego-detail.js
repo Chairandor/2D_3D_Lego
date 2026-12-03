@@ -71,6 +71,10 @@ function renderStep(resetScroll = true) {
   $('instructionReader').hidden = false;
   $('downloadInstructions').hidden = false;
   $('downloadInstructions').href = instructions.pdf_url;
+  const stability = {PENDING: '分析中', PASSED: '通过', FAILED: '未通过', TIMEOUT: '分析未完成', ERROR: '分析失败'};
+  $('stabilityState').textContent = '稳定性 · ' + (stability[instructions.stability] || '待分析');
+  $('stabilityReport').hidden = !instructions.stability_report_url;
+  if (instructions.stability_report_url) $('stabilityReport').href = instructions.stability_report_url;
   $('stepHeading').textContent = `第 ${String(step.index).padStart(2, '0')} 步`;
   $('stepRole').textContent = step.role + (step.rotate ? ' · 按图转动观察方向' : '');
   const imageUrl = alternate && step.alternate_url ? step.alternate_url : step.image_url;
@@ -253,6 +257,7 @@ fetch(`/api/lego-detail?${new URLSearchParams({path: modelPath})}`).then(async (
   data = result;
   $('title').textContent = query.get('label') || `${data.folder} · LEGO 模型`;
   $('title').title = data.path;
+  if (query.get('view') === 'instructions') showPage('instructions');
 }).catch((error) => {
   showPage('message');
   $('message').textContent = error.message;

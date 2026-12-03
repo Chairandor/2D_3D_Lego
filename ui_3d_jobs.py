@@ -292,14 +292,33 @@ class ThreeDController:
 
     def start(self, payload: dict) -> dict:
         flow = str(payload.get("flow", "stl"))
-        scene_workflow = payload.get("workflow") == "scene"
+        workflow = payload.get("workflow")
+        scene_workflow = workflow == "scene"
+        target_stage = payload.get("target_stage")
+        checkpoint = None
+        if target_stage is not None:
+            allowed = ("mesh", "texture", "lego") if flow == "ply_color" else ("mesh", "lego")
+            if workflow != "3d" or target_stage not in allowed or payload.get("prepare_only") or payload.get("layout_only"):
+                raise ValueError("请选择当前路径可执行的转换阶段")
+            if payload.get("continue_from"):
+                checkpoint = self._safe_run(str(payload["continue_from"]))
+                if checkpoint.parent != self.runs.resolve() or _read(checkpoint / "pipeline3d.json").get("flow") != flow:
+                    raise ValueError("之前的运行记录与当前转换路径不符")
         if scene_workflow and (flow != "ply_color" or not payload.get("source") or payload["source"] == "demo"):
             raise ValueError("请先导入分割出的彩色 PLY")
         if not isinstance(payload.get("options", {}), dict):
             raise ValueError("处理参数必须是对象")
         if payload.get("prepare_only") and payload.get("layout_only"):
             raise ValueError("请选择几何预览或 LEGO 布局预览")
-        options = validate_options(flow, payload.get("options", {}))
+        options = dict(payload.get("options", {}))
+        if scene_workflow:
+            options = dict(target_width_studs=options.get("target_width_studs", 64),
+                           source_unit_mm=1., source_up_axis="z")
+        if workflow in {"3d", "scene"}:
+            if payload.get("layout_only"):
+                raise ValueError("请直接生成 LEGO 或使用几何预览")
+            options.update(quality="direct", duration_seconds=None, instruction_mode="layer")
+        options = validate_options(flow, options)
         source = self.demo(flow) if not payload.get("source") or payload.get("source") == "demo" else Path(str(payload["source"])).resolve()
         if not source.is_file() or not (source.is_relative_to(self.core_root) or source.is_relative_to(self.root)):
             raise ValueError("输入不存在或位于项目外；本机文件请通过上传选择")
@@ -320,7 +339,8 @@ class ThreeDController:
                                 status="starting", started=time.time(), ended=None,
                                 is_demo=source == self.demo(flow).resolve(),
                                 prepare_only=bool(payload.get("prepare_only", False)),
-                                layout_only=bool(payload.get("layout_only", False)), message="启动 3D 流水线")
+                                layout_only=bool(payload.get("layout_only", False)), target_stage=target_stage,
+                                checkpoint=str(checkpoint) if checkpoint else None, message="启动 3D 流水线")
             self.cancel.clear()
             self.logs.clear()
             self.worker = threading.Thread(target=self._run, daemon=True)
@@ -338,6 +358,10 @@ class ThreeDController:
             command.append("--prepare-only")
         elif job.get("layout_only"):
             command.append("--layout-only")
+        if job.get("target_stage"):
+            command += ["--target-stage", job["target_stage"]]
+        if job.get("checkpoint"):
+            command += ["--continue-from", job["checkpoint"]]
         env = os.environ.copy()
         env["PYTHONPATH"] = str(self.core_root / "src") + os.pathsep + env.get("PYTHONPATH", "")
         env["PYTHONUNBUFFERED"], env["PYTHONIOENCODING"] = "1", "utf-8"
@@ -438,16 +462,30 @@ class ThreeDController:
 
     def history(self, flow: str) -> list:
         result = []
+        root = self.runs.resolve()
+        preview_ids = {"mesh", "texture", "lego"}
         for path in sorted(self.runs.glob("*/pipeline3d.json"), reverse=True):
             try:
                 data = _read(path)
                 if data.get("flow") == flow:
+                    layout = data.get("layout_only") or data.get("report", {}).get("legolization", {}).get("mode") == "layout-preview"
+                    versions = {}
+                    for asset in data.get("assets", []):
+                        key = asset["id"]
+                        if key not in preview_ids or (key == "lego" and layout):
+                            continue
+                        preview = Path(asset["path"]).resolve()
+                        if preview.is_relative_to(root) and preview.is_file():
+                            versions[key] = str(preview)
                     result.append(dict(output=str(path.parent), status=data.get("status"), example=data.get("example"),
                                        source=Path(data.get("source", "")).name,
-                                       started=data.get("started"), options=data.get("options", {})))
-            except (OSError, ValueError):
+                                       started=data.get("started"), options=data.get("options", {}),
+                                       target_stage=data.get("target_stage"), stage_versions=versions))
+                    if len(result) == 40:
+                        break
+            except (OSError, ValueError, KeyError, TypeError):
                 pass
-        return result[:40]
+        return result
 
     def status(self, flow: str = "stl", output: str | None = None) -> dict:
         if flow not in FLOWS:
@@ -472,6 +510,8 @@ class ThreeDController:
                 state = dict(flow=flow, status="idle", assets=[], stages=[], message="载入默认示例或选择文件")
             state = dict(state)
             state["running"] = bool(self.running and job)
+            if state["running"]:
+                state.setdefault("target_stage", job.get("target_stage"))
             state["busy"] = self.running
             state["active_job"] = None
             if self.running:
@@ -494,7 +534,7 @@ class ThreeDController:
                                                     kind="lego", stage="lego",
                                                     url="/file?" + urllib.parse.urlencode({"path": str(model)})))
                         if state["running"]:
-                            state["message"] = "LEGO 模型已生成，可以预览和下载。正在处理装配说明。"
+                            state["message"] = "LEGO 模型已生成，正在整理结果。"
             summary = state.get("report", {}).get("legolization", {})
             # 旧运行也可下载已存在的 BOM / 审计，无需重新求解。
             if summary.get("bundle_path"):

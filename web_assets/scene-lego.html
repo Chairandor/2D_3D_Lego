@@ -25,14 +25,8 @@
       <div class="fileline"><button id="sceneChoose" type="button">导入目标彩色 PLY</button></div>
       <input id="sceneObjectFile" type="file" accept=".ply" hidden>
       <p id="sceneObjectName" class="hint">请选择从场景探索导出的实例 PLY。</p>
-      <div class="three-fields">
-        <div><label for="sceneStuds">LEGO 宽度 / stud</label><input id="sceneStuds" type="number" min="4" max="64" step="1" value="64" required></div>
-        <div><label for="sceneUnit">1 源单位 = 毫米</label><input id="sceneUnit" type="number" min="0.000000001" step="any" value="1" required></div>
-        <div><label for="sceneUpAxis">源上轴</label><select id="sceneUpAxis"><option value="z">+Z</option><option value="y">+Y</option><option value="x">+X</option><option value="-z">−Z</option><option value="-y">−Y</option><option value="-x">−X</option></select></div>
-        <div><label for="sceneDuration">求解预算 / 秒</label><input id="sceneDuration" type="number" min="5" max="3600" step="1" value="60" required></div>
-      </div>
-      <label for="sceneExposure">LEGO 取色曝光（档）</label><input id="sceneExposure" type="number" min="-3" max="3" step="0.05" placeholder="默认 0">
-      <div class="actions"><button id="sceneQuickLayout" type="button" disabled>布局预览（≤24 studs）</button><button id="sceneConvert" type="button" class="primary" disabled>完整求解 LEGO</button><button id="sceneStop" type="button" class="danger" disabled>停止</button></div>
+      <label for="sceneStuds">LEGO 宽度 / studs</label><input id="sceneStuds" type="number" min="4" max="64" step="1" value="64" required>
+      <div class="actions"><button id="sceneConvert" type="button" class="primary" disabled>生成 LEGO</button><button id="sceneStop" type="button" class="danger" hidden disabled>停止求解</button></div>
       <p id="sceneStatus" class="hint" aria-live="polite"></p>
       <p id="sceneBusy" class="hint" aria-live="polite"></p>
     </section>
@@ -43,7 +37,8 @@
         <div class="three-view-card"><div class="three-view-title" id="sceneResultTitle">彩色 LEGO</div><div class="three-viewport" id="sceneResultView"></div><img id="sceneTextureView" class="three-atlas" alt="UV 贴图" hidden></div>
       </div>
       <div class="three-stage-assets" id="sceneAssets"></div>
-      <div class="three-downloads" id="sceneDownloads"></div>
+      <a id="sceneGuide" class="three-guide" data-lego-detail hidden>拼搭指南与稳定性分析</a>
+      <details class="three-options"><summary>下载阶段产物</summary><div class="three-downloads" id="sceneDownloads"></div></details>
     </section>
   </div>
 </div>
