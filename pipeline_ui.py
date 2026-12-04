@@ -1675,7 +1675,7 @@ label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}input[type=
 .log{height:310px;overflow:auto;white-space:pre-wrap;background:#20231f;color:#dce8d5;border-radius:13px;padding:14px;font:12px/1.5 Consolas,monospace}.meta{display:flex;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:12px;margin:10px 0}.meta span{background:#f0ede5;padding:5px 8px;border-radius:7px}.artifacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.artifact{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:white}.artifact img{display:block;width:100%;height:190px;object-fit:contain;background:repeating-conic-gradient(#eee 0 25%,#ddd 0 50%) 50%/20px 20px}.model-preview{height:190px;display:flex;align-items:center;justify-content:center;padding:8px;background:repeating-conic-gradient(#eee 0 25%,#ddd 0 50%) 50%/20px 20px;color:#5e625a;font-size:12px;text-align:center;touch-action:none}.model-preview canvas{display:block;width:100%;height:100%;cursor:grab}.model-preview canvas:active{cursor:grabbing}.artifact .info{padding:10px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}.artifact b{display:block;font-size:13px}.artifact a{font-size:12px;color:var(--blue);text-decoration:none}.empty{color:var(--muted);padding:35px 10px;text-align:center;border:1px dashed var(--line);border-radius:12px}
 .model-preview{position:relative}.preview-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;background:#ffffffb8}.model-preview-missing{height:190px;display:flex;align-items:center;justify-content:center;padding:8px;background:repeating-conic-gradient(#eee 0 25%,#ddd 0 50%) 50%/20px 20px;color:#5e625a;font-size:12px;text-align:center}.artifact .credit{display:block;color:var(--muted);font-size:10px;margin-top:4px}
 .artifact-disclosure{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}.artifact-disclosure summary{display:inline-flex;align-items:center;gap:7px;cursor:pointer;color:var(--blue);font-size:13px;font-weight:700;list-style:none}.artifact-disclosure summary::-webkit-details-marker{display:none}.artifact-disclosure summary::after{content:"⌄";font-size:17px;line-height:1;transition:transform .2s}.artifact-disclosure[open] summary::after{transform:rotate(180deg)}.artifact-disclosure .artifacts{margin-top:12px}
-.artifact [data-verify-lego]{padding:6px 9px;font-size:12px}.artifact .is-verified:disabled{opacity:1;background:#e0e1e3;color:#4b5056;filter:none}.artifact .title-link{display:block;color:var(--blue);font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.artifact .title-link{display:block;color:var(--blue);font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .assistant-launch{position:fixed;right:18px;bottom:18px;z-index:20;background:#293b38;color:white;box-shadow:0 8px 28px #0003}.assistant-panel{position:fixed;right:0;top:0;bottom:0;width:390px;max-width:100vw;z-index:30;background:#fbfaf6;border-left:1px solid var(--line);box-shadow:-12px 0 35px #0002;display:flex;flex-direction:column}.assistant-panel[hidden],.assistant-launch[hidden],.picker[hidden]{display:none}.assistant-head{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid var(--line)}.assistant-head h2{margin:0;font-size:17px}.assistant-head button{padding:7px 10px}.chat-history{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}.chat-line{max-width:95%;padding:10px 12px;border-radius:12px;background:#ece9df;white-space:pre-wrap;line-height:1.5;font-size:13px}.chat-line.user{align-self:flex-end;background:#dceadc}.chat-compose{position:relative;border-top:1px solid var(--line);padding:12px}.chat-compose textarea{width:100%;min-height:78px;resize:vertical;border:1px solid var(--line);border-radius:11px;padding:10px;font:inherit}.chat-actions{display:flex;gap:8px;justify-content:space-between;margin-top:7px}.chat-actions button{font-size:12px;padding:8px 11px}.picker{position:absolute;left:12px;right:12px;bottom:115px;max-height:min(65vh,500px);overflow:auto;background:#292a29;color:#f7f7f5;border:1px solid #555;border-radius:15px;box-shadow:0 12px 30px #0005;padding:10px;z-index:2}.picker-title{font-size:12px;color:#aaa;padding:8px 10px 4px}.picker-option{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;color:inherit;background:transparent;font-weight:500;padding:10px;border-radius:8px}.picker-option:hover,.picker-option[aria-checked=true]{background:#414541}.picker-option[aria-checked=true]::after{content:'✓'}.picker-divider{height:1px;background:#555;margin:8px 4px}.artifact-pair{grid-column:span 2;border:2px solid #b3c8b2;border-radius:16px;padding:10px;background:#edf4eb}.artifact-pair .pair-title{font-size:12px;color:#42644d;font-weight:750;margin:0 0 8px}.pair-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}.artifact.choice-card{cursor:pointer;border-color:#aec3ae}.artifact.choice-card:hover{box-shadow:0 0 0 2px #a8c6a7}.version-tag{display:inline-block;font-size:11px;color:#42644d;background:#e5f1e1;border-radius:6px;padding:3px 6px;margin-bottom:5px}.stale-tag{color:#765f21;background:#fff0bf}.choice-confirm{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12px;flex-wrap:wrap}.choice-confirm button{padding:5px 9px;font-size:12px}.artifact-actions{display:flex;align-items:center;flex-wrap:wrap;width:100%;min-width:0;gap:5px}.artifact-actions>a{white-space:nowrap}.artifact .upload-revision{flex:none;margin-left:auto;padding:3px 5px;font-size:10px;line-height:1.1;border-radius:6px;background:#e9e6db;white-space:nowrap}.assistant-open .shell{margin-right:390px;max-width:none}
 .artifact-actions{justify-content:space-between}.artifact .upload-revision{margin-left:0}
 .artifact.choice-card{position:relative}.choice-confirm{position:absolute;inset:0;z-index:5;margin:0;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border-radius:12px;background:rgba(245,248,242,.76);-webkit-backdrop-filter:blur(6px) saturate(.75);backdrop-filter:blur(6px) saturate(.75);box-shadow:inset 0 0 0 1px rgba(70,110,78,.2);text-align:center;animation:choice-fog-in .18s ease-out}.choice-prompt{font-size:14px;font-weight:750;line-height:1.5;color:#233d2c;text-shadow:0 1px 3px #fff}.choice-options{display:flex;gap:9px;justify-content:center}.choice-options button{min-width:54px;padding:7px 13px;border-radius:999px;font-size:12px;box-shadow:0 2px 8px #263a2a1f}.choice-options [data-confirm=yes]{background:#397a58;color:white}.choice-options [data-confirm=no]{background:#fff;color:#47584b;border:1px solid #b9cabb}@keyframes choice-fog-in{from{opacity:0}to{opacity:1}}@media(prefers-reduced-motion:reduce){.choice-confirm{animation:none}}
@@ -1874,8 +1874,9 @@ function stageIndex(state,arts){const s=state.stage||'';if(s==='complete'||s==='
 function renderSteps(state,arts){const idx=stageIndex(state,arts);[...$('steps').children].forEach((node,i)=>{node.className='step '+(i<idx?'active':i===idx?'wait':'')})}
 function showRecommendation(r){const box=$('legoRecommendation');if(!r||r.status==='unavailable'){box.hidden=true;return}box.hidden=false;if(r.status==='ready'){box.innerHTML=`Legolization 推荐：<b>${r.target_studs} Stud</b><button type="button" onclick="$('studs').value=${r.target_studs}">使用推荐值</button><br><small>在 ${r.minimum}–${r.maximum} Stud 范围内按模型体素化质量自动选择；不保证最终一定可构建。</small>`}else if(r.status==='calculating'){box.textContent=`正在计算 Legolization 推荐宽度（${r.minimum}–${r.maximum} Stud）……`}else if(r.status==='waiting'){box.textContent='当前任务完成后计算 Legolization 推荐宽度……'}else{box.textContent='推荐宽度计算失败：'+(r.error||'未知错误')}}
 const intermediatePaths=new Set(['input/review.png','hunyuan/qa/shape_qa_overlay.png','unitex/mv_rgb.png','oriented/mesh_upright.glb','oriented/lego_input.ply']);
-function renderArtifacts(groups, readOnly=false, running=false, verifyingStuds=null, verifyingModelId=''){
-  const signature=JSON.stringify([running,verifyingStuds,verifyingModelId,groups.map(g=>[g.relative,g.original?.url,g.original?.mtime_ns,g.candidate?.url,g.candidate?.mtime_ns,g.choice,g.stale,g.original?.comparison?.bundle,g.original?.lego_validation])]);
+function artifactPath(a){return new URL(a.url,location.href).searchParams.get('path')||a.relative}
+function renderArtifacts(groups, readOnly=false){
+  const signature=JSON.stringify([readOnly,groups.map(g=>[g.relative,g.original?.url,g.original?.mtime_ns,g.candidate?.url,g.candidate?.mtime_ns,g.choice,g.stale,g.original?.comparison?.bundle,g.original?.lego_validation])]);
   if(signature===artifactSignature)return;
   const expanded=$('intermediateArtifacts')?.open||false;
   $('artifacts').querySelectorAll('.model-preview').forEach(node=>window.unmountModelPreview?.(node));
@@ -1887,13 +1888,7 @@ function renderArtifacts(groups, readOnly=false, running=false, verifyingStuds=n
       :a.relative.endsWith('.mpd')
         ?'<div class="model-preview-missing">未找到本机 LDraw 零件库；仍可下载 MPD</div>'
         :'';
-  const artifactPath=a=>new URL(a.url,location.href).searchParams.get('path')||a.relative;
-  const verificationLabel=a=>{
-    if(a.lego_validation==='verified') return '已验证';
-    if(a.lego_validation==='unbuildable') return '验证未通过';
-    return a.studs===verifyingStuds&&(a.lego_model_id||'')===verifyingModelId?'验证中…':'验证并修复';
-  };
-  const title=a=>/\.(mpd|ldr)$/i.test(artifactPath(a))?`<a class="title-link" data-lego-detail href="/lego?${esc(new URLSearchParams({path:artifactPath(a),label:a.label}).toString())}" title="${esc(artifactPath(a))}">${esc(a.label)}</a>`:`<b title="${esc(artifactPath(a))}">${esc(a.label)}</b>`;
+  const title=a=>/\.(mpd|ldr)$/i.test(artifactPath(a))?`<a class="title-link" data-lego-detail data-lego-relative="${esc(a.relative)}" href="/lego?${esc(new URLSearchParams({path:artifactPath(a),label:a.label}).toString())}" title="${esc(artifactPath(a))}">${esc(a.label)}</a>`:`<b title="${esc(artifactPath(a))}">${esc(a.label)}</b>`;
 
   const modelCardTitle=(a,g,selectable)=>{
     if(readOnly||selectable||g.ai_edit||(g.relative!=='unitex/textured_mesh.glb'&&!a.model_id)) return title(a);
@@ -1901,7 +1896,7 @@ function renderArtifacts(groups, readOnly=false, running=false, verifyingStuds=n
     const remove=a.model_id?`<button type="button" class="delete-model" data-delete-model="${a.model_id}" data-name="${name}" title="删除模型" aria-label="删除模型">🗑</button>`:'';
     return `<div class="model-card-heading"><a class="title-link" href="#modelEditDialog" data-model-edit="${a.model_id||''}" title="${esc(artifactPath(a))}">${name}</a>${remove}</div>`;
   };
-  const card=(a,g,version,selectable=false)=>`<div class="artifact ${(selectable&&!readOnly)?'choice-card':''}" ${selectable?`data-relative="${esc(g.relative)}" data-version="${version}" data-ai-edit="${g.ai_edit?'1':'0'}"`:''}>${visual(a)}${selectable?`<span class="version-tag">${version==='original'?'原版':'修改版'}</span>`:''}${g.stale?'<span class="stale-tag">旧结果</span>':''}<div class="info">${modelCardTitle(a,g,selectable)}${a.preview_format==='mpd'?'<span class="credit">零件几何：<a href="https://www.ldraw.org/" target="_blank" rel="noopener">LDraw Parts Library</a></span>':''}<div class="artifact-actions"><a href="${esc(a.url)}" target="_blank" rel="noopener" title="打开 / 下载 · ${(a.size/1048576).toFixed(2)} MB">打开 / 下载 · ${(a.size/1048576).toFixed(2)} MB</a>${!readOnly&&g.ai_edit&&g.choice==='candidate'?`<button type="button" data-ai-reset="1">恢复原模型</button>`:''}${a.lego_validation&&!readOnly&&!g.stale?`<button class="primary${a.lego_validation==='verified'?' is-verified':''}" type="button" data-verify-lego="${a.studs}" data-lego-model-id="${a.lego_model_id||''}" ${running||a.lego_validation!=='pending'?'disabled':''}>${verificationLabel(a)}</button>`:''}${g.stage&&!g.stale&&!readOnly&&!g.ai_edit&&!a.lego_validation?`<button class="upload-revision" type="button" data-upload="${esc(g.relative)}">上传修改版</button>`:''}</div>${!readOnly&&selectable&&pendingChoice?.relative===g.relative&&pendingChoice?.version===version?`<div class="choice-confirm" role="group" aria-label="确认选择这版卡片"><div class="choice-prompt">确认选这版吗？</div><div class="choice-options"><button data-confirm="yes">是</button><button data-confirm="no">否</button></div></div>`:''}</div></div>`;
+  const card=(a,g,version,selectable=false)=>`<div class="artifact ${(selectable&&!readOnly)?'choice-card':''}" ${selectable?`data-relative="${esc(g.relative)}" data-version="${version}" data-ai-edit="${g.ai_edit?'1':'0'}"`:''}>${visual(a)}${selectable?`<span class="version-tag">${version==='original'?'原版':'修改版'}</span>`:''}${g.stale?'<span class="stale-tag">旧结果</span>':''}<div class="info">${modelCardTitle(a,g,selectable)}${a.preview_format==='mpd'?'<span class="credit">零件几何：<a href="https://www.ldraw.org/" target="_blank" rel="noopener">LDraw Parts Library</a></span>':''}<div class="artifact-actions"><a href="${esc(a.url)}" target="_blank" rel="noopener" title="打开 / 下载 · ${(a.size/1048576).toFixed(2)} MB">打开 / 下载 · ${(a.size/1048576).toFixed(2)} MB</a>${!readOnly&&g.ai_edit&&g.choice==='candidate'?`<button type="button" data-ai-reset="1">恢复原模型</button>`:''}${g.stage&&!g.stale&&!readOnly&&!g.ai_edit&&!a.lego_validation?`<button class="upload-revision" type="button" data-upload="${esc(g.relative)}">上传修改版</button>`:''}</div>${!readOnly&&selectable&&pendingChoice?.relative===g.relative&&pendingChoice?.version===version?`<div class="choice-confirm" role="group" aria-label="确认选择这版卡片"><div class="choice-prompt">确认选这版吗？</div><div class="choice-options"><button data-confirm="yes">是</button><button data-confirm="no">否</button></div></div>`:''}</div></div>`;
   const group=g=>g.candidate&&!g.choice?`<div class="artifact-pair"><div class="pair-title">${esc(g.original.label)}${readOnly?' · 待确认':' · 选择一版'}</div><div class="pair-cards">${card(g.original,g,'original',true)}${card(g.candidate,g,'candidate',true)}</div></div>`:card(g.choice==='candidate'?g.candidate:g.original,g,g.choice||'',false);
   const isIntermediate=g=>intermediatePaths.has(g.relative)&&!g.ai_edit;
   const main=groups.filter(g=>!isIntermediate(g));
@@ -1913,10 +1908,56 @@ function renderArtifacts(groups, readOnly=false, running=false, verifyingStuds=n
   window.mountModelPreviews?.();
 }
 function toggleAssistant(open){$('assistantPanel').hidden=!open;$('assistantLaunch').hidden=open;document.body.classList.toggle('assistant-open',open)}
-document.addEventListener('click',e=>{const link=e.target.closest('[data-lego-detail]');if(!link)return;e.preventDefault();$('legoDetailFrame').src=link.href;$('legoDetailDialog').showModal()});
-$('closeLegoDetail').addEventListener('click',()=>$('legoDetailDialog').close());
-$('legoDetailDialog').addEventListener('close',()=>{$('legoDetailFrame').src='about:blank'});
-window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===$('legoDetailFrame').contentWindow&&e.data?.type==='lego-detail-close')$('legoDetailDialog').close()});
+let legoDetailTarget=null;
+const legoDetailDialog=$('legoDetailDialog');
+const legoDetailFrame=$('legoDetailFrame');
+function verificationForDetail(status){
+  const target=legoDetailTarget;
+  if(!target?.relative||target.run!==status.run_dir) return {};
+  const group=status.artifact_groups?.find(item=>item.relative===target.relative);
+  const asset=group?.original;
+  if(!asset?.lego_validation) return {};
+  const model_id=asset.lego_model_id||'';
+  const running=status.running&&status.verifying_studs===asset.studs&&(status.verifying_model_id||'')===model_id;
+  const state=asset.lego_validation;
+  const path=artifactPath(asset);
+  if(state==='pending'&&path!==target.path) return {state,message:'排砖预览已更新，请重新打开卡片。'};
+  const available=!status.read_only_run&&!group.stale;
+  const busy=status.running||status.ai_editor?.running;
+  const message=state==='pending'&&!running ? (target.attempted&&!status.running ? status.message :
+    !available ? '请打开当前有效的排砖成果后再验证。' : busy ? '请等待当前任务完成。' : '') : '';
+  return {path,state,running,canStart:available&&state==='pending'&&!busy,
+    message,studs:asset.studs,model_id};
+}
+function sendDetailVerification(){
+  if(legoDetailDialog.open) legoDetailFrame.contentWindow.postMessage({type:'lego-verification-state',verification:verificationForDetail(consoleStatus)},location.origin);
+}
+document.addEventListener('click',e=>{
+  const link=e.target.closest('[data-lego-detail]');
+  if(!link)return;
+  e.preventDefault();
+  legoDetailTarget={relative:link.dataset.legoRelative,run:currentRunDir,path:new URL(link.href).searchParams.get('path'),attempted:false};
+  legoDetailFrame.src=link.href;
+  legoDetailDialog.showModal();
+});
+$('closeLegoDetail').addEventListener('click',()=>legoDetailDialog.close());
+legoDetailDialog.addEventListener('close',()=>{legoDetailTarget=null;legoDetailFrame.src='about:blank'});
+legoDetailFrame.addEventListener('load',sendDetailVerification);
+window.addEventListener('message',async e=>{
+  if(e.origin!==location.origin||e.source!==legoDetailFrame.contentWindow||!legoDetailDialog.open)return;
+  if(e.data?.type==='lego-detail-close'){legoDetailDialog.close();return;}
+  if(e.data?.type!=='lego-verify-start')return;
+  const target=legoDetailTarget;
+  const verification=verificationForDetail(consoleStatus);
+  if(!verification.canStart){sendDetailVerification();return;}
+  try{
+    await api('/api/lego-verify',{run_dir:target.run,studs:verification.studs,model_id:verification.model_id});
+    target.attempted=true;
+    await refresh();
+  }catch(error){
+    if(target===legoDetailTarget) legoDetailFrame.contentWindow.postMessage({type:'lego-verification-error',message:error.message},location.origin);
+  }
+});
 function togglePicker(){const p=$('modelPicker');p.hidden=!p.hidden;$('selectionButton').setAttribute('aria-expanded',String(!p.hidden))}
 function selectAssistant(button){assistantSelection={mode:button.dataset.mode,value:button.dataset.value};$('selectionButton').textContent=button.textContent.trim()+' ▾';$('modelPicker').hidden=true;$('selectionButton').setAttribute('aria-expanded','false');document.querySelectorAll('.picker-option').forEach(b=>b.setAttribute('aria-checked',String(b===button)))}
 selectAssistant(document.querySelector('.picker-option[data-mode="model"]'));
@@ -1952,19 +1993,8 @@ async function stopAssistantJob(){try{await api('/api/assistant/stop',{})}catch(
 function openRevisionUpload(relative){revisionRelative=relative;const f=$('revisionFile');f.accept='.'+relative.split('.').pop();f.value='';f.click()}
 async function uploadRevision(input){const f=input.files[0];if(!f)return;const run=currentRunDir,relative=revisionRelative;try{const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(f)});await api('/api/revision/upload',{run_dir:run,relative,name:f.name,data});pendingChoice=null;artifactSignature=null;refresh()}catch(e){alert(e.message)}}
 $('artifacts').addEventListener('pointerdown',e=>{pointerStart={x:e.clientX,y:e.clientY}});
-async function verifyLego(button){
-  button.disabled=true;
-  try{
-    await api('/api/lego-verify',{run_dir:currentRunDir,studs:Number(button.dataset.verifyLego),model_id:button.dataset.legoModelId});
-    polling=true;
-    await refresh();
-  }catch(err){
-    button.disabled=false;
-    alert(err.message);
-  }
-}
-$('artifacts').addEventListener('click',async e=>{const verify=e.target.closest('[data-verify-lego]');if(verify){await verifyLego(verify);return}const aiReset=e.target.closest('[data-ai-reset]');if(aiReset){await reset3DResult();return}const upload=e.target.closest('[data-upload]');if(upload){openRevisionUpload(upload.dataset.upload);return}const confirm=e.target.closest('[data-confirm]');if(confirm){const choice=pendingChoice;if(!choice)return;if(confirm.dataset.confirm==='no'){pendingChoice=null;artifactSignature=null;refresh();return}try{if(choice.ai_edit){await api(choice.version==='candidate'?'/api/ai-edit/accept':'/api/ai-edit/reset',{})}else{await api('/api/revision/choose',{run_dir:currentRunDir,relative:choice.relative,choice:choice.version})}pendingChoice=null;artifactSignature=null;refresh()}catch(err){alert(err.message)}return}if(e.target.closest('a,button'))return;const card=e.target.closest('.choice-card');if(!card)return;if(pointerStart&&Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)>6)return;pendingChoice={relative:card.dataset.relative,version:card.dataset.version,ai_edit:card.dataset.aiEdit==='1'};artifactSignature=null;refresh()});
-async function refresh(){if(window.uiMode&&window.uiMode!=='image')return;try{const r=await fetch('/api/status');const d=await r.json();currentRunDir=d.run_dir||'';const edit=d.ai_editor||{};$("resume3D").hidden=!edit.can_resume;$("stop3D").hidden=!edit.running;if(!formInitialized){$('imagePath').value=d.display_image||'';$('outputDir').value=d.display_output_dir||'';$('inputUploadPreview').hidden=true;if(d.display_image&&d.display_image.replaceAll('\\','/').includes('/ui_uploads/'))showInputPreview('/file?path='+encodeURIComponent(d.display_image),'已上传的输入图片');formInitialized=true}$('badge').textContent=(edit.running?edit.message:d.message)+((d.running||edit.running)?' · '+(edit.running?edit.elapsed:d.elapsed)+'s':'');renderConsole(d);showRecommendation(d.lego_recommendation);const notices=d.notices||[];$('notices').innerHTML=notices.map(n=>`<div class="notice ${n.level==='error'?'error':'warning'}">${esc(n.text)}</div>`).join('');$('log').textContent=(edit.running||edit.logs?edit.logs:d.logs)||'等待任务……';$('log').scrollTop=$('log').scrollHeight;$('runDir').textContent=d.display_output_dir||'尚未运行';$('elapsed').textContent=d.elapsed+' 秒';renderSteps(d.pipeline_state||{},d.artifacts||[]);renderArtifacts(d.artifact_groups||[], !!d.read_only_run, !!d.running, d.verifying_studs, d.verifying_model_id);polling=!!(d.running||edit.running);if(polling)setTimeout(refresh,1200)}catch(e){polling=false;$('badge').textContent='连接失败'}}
+$('artifacts').addEventListener('click',async e=>{const aiReset=e.target.closest('[data-ai-reset]');if(aiReset){await reset3DResult();return}const upload=e.target.closest('[data-upload]');if(upload){openRevisionUpload(upload.dataset.upload);return}const confirm=e.target.closest('[data-confirm]');if(confirm){const choice=pendingChoice;if(!choice)return;if(confirm.dataset.confirm==='no'){pendingChoice=null;artifactSignature=null;refresh();return}try{if(choice.ai_edit){await api(choice.version==='candidate'?'/api/ai-edit/accept':'/api/ai-edit/reset',{})}else{await api('/api/revision/choose',{run_dir:currentRunDir,relative:choice.relative,choice:choice.version})}pendingChoice=null;artifactSignature=null;refresh()}catch(err){alert(err.message)}return}if(e.target.closest('a,button'))return;const card=e.target.closest('.choice-card');if(!card)return;if(pointerStart&&Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)>6)return;pendingChoice={relative:card.dataset.relative,version:card.dataset.version,ai_edit:card.dataset.aiEdit==='1'};artifactSignature=null;refresh()});
+async function refresh(){if(window.uiMode&&window.uiMode!=='image')return;try{const r=await fetch('/api/status');const d=await r.json();currentRunDir=d.run_dir||'';const edit=d.ai_editor||{};$("resume3D").hidden=!edit.can_resume;$("stop3D").hidden=!edit.running;if(!formInitialized){$('imagePath').value=d.display_image||'';$('outputDir').value=d.display_output_dir||'';$('inputUploadPreview').hidden=true;if(d.display_image&&d.display_image.replaceAll('\\','/').includes('/ui_uploads/'))showInputPreview('/file?path='+encodeURIComponent(d.display_image),'已上传的输入图片');formInitialized=true}$('badge').textContent=(edit.running?edit.message:d.message)+((d.running||edit.running)?' · '+(edit.running?edit.elapsed:d.elapsed)+'s':'');renderConsole(d);showRecommendation(d.lego_recommendation);const notices=d.notices||[];$('notices').innerHTML=notices.map(n=>`<div class="notice ${n.level==='error'?'error':'warning'}">${esc(n.text)}</div>`).join('');$('log').textContent=(edit.running||edit.logs?edit.logs:d.logs)||'等待任务……';$('log').scrollTop=$('log').scrollHeight;$('runDir').textContent=d.display_output_dir||'尚未运行';$('elapsed').textContent=d.elapsed+' 秒';renderSteps(d.pipeline_state||{},d.artifacts||[]);renderArtifacts(d.artifact_groups||[], !!d.read_only_run);sendDetailVerification();polling=!!(d.running||edit.running);if(polling)setTimeout(refresh,1200)}catch(e){polling=false;$('badge').textContent='连接失败'}}
 refresh();setInterval(()=>{if(!polling)refresh()},5000);
 </script></body></html>"""
 

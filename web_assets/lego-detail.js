@@ -18,6 +18,9 @@ let instructionTimer;
 let instructionEpoch = 0;
 let stepPosition = 0;
 let alternate = false;
+let verification = {};
+let submittingVerification = false;
+let verificationError = '';
 const resetStepImage = mountInstructionPreview($('stepImage'), $('stepCanvas'), $('stepImageStatus'));
 
 function showPage(name) {
@@ -27,8 +30,7 @@ function showPage(name) {
   clearTimeout(instructionTimer);
   window.disposeModelPreviews?.();
   $('viewer').replaceChildren();
-  $('comparison').replaceChildren();
-  for (const id of ['menu', 'product', 'comparison', 'instructions', 'message']) $(id).hidden = id !== name;
+  for (const id of ['menu', 'product', 'verification', 'instructions', 'message']) $(id).hidden = id !== name;
   $('back').hidden = name === 'menu';
   $('downloadInstructions').hidden = name !== 'instructions' || !instructions;
   $('exportParts').hidden = name !== 'product';
@@ -47,20 +49,33 @@ function showPage(name) {
     renderParts();
     if (data.ldraw_available) window.mountModelPreviews?.();
   }
-  if (name === 'comparison') {
-    if (data.comparison_url) {
-      const frame = document.createElement('iframe');
-      frame.title = '候选方案比较';
-      frame.src = data.comparison_url;
-      $('comparison').append(frame);
-    } else {
-      $('comparison').innerHTML = '<div class="empty"><span>当前没有候选方案</span><span>请返回主页面，勾选“生成完整 Bundle”并运行，完成后即可查看候选方案。</span></div>';
-    }
-  }
+  if (name === 'verification') renderVerification();
   if (name === 'instructions') {
     if (instructions) renderStep();
     loadInstructions(instructionEpoch);
   }
+}
+
+function renderVerification() {
+  const {state, running, canStart, message} = verification;
+  const busy = running || submittingVerification;
+  const labels = {verified:'已验证', unbuildable:'验证未通过', pending:'待验证'};
+  const status = busy ? '正在验证并修复…' : labels[state] || '当前模型没有待验证的排砖';
+  $('verificationLabel').textContent = busy || state ? status : '检查排砖的稳定性并尝试修复';
+  $('verificationStatus').textContent = status;
+  $('verificationSpinner').hidden = !busy;
+  const detail = verificationError || message || '';
+  $('verificationMessage').hidden = !detail;
+  $('verificationMessage').textContent = detail;
+  $('retryVerification').hidden = !(verificationError || message) || !canStart || busy;
+}
+
+function startVerification() {
+  if (!verification.canStart || verification.running || submittingVerification) return;
+  submittingVerification = true;
+  verificationError = '';
+  renderVerification();
+  parent.postMessage({type:'lego-verify-start'}, location.origin);
 }
 
 function renderStep(resetScroll = true) {
@@ -224,7 +239,11 @@ async function generateBom() {
 $('back').addEventListener('click', () => showPage('menu'));
 $('showProduct').addEventListener('click', () => showPage('product'));
 $('exportParts').addEventListener('click', exportParts);
-$('showComparison').addEventListener('click', () => showPage('comparison'));
+$('showVerification').addEventListener('click', () => {
+  showPage('verification');
+  if (currentPage === 'verification') startVerification();
+});
+$('retryVerification').addEventListener('click', startVerification);
 $('showInstructions').addEventListener('click', () => showPage('instructions'));
 $('previousStep').addEventListener('click', () => moveStep(-1));
 $('nextStep').addEventListener('click', () => moveStep(1));
@@ -245,10 +264,22 @@ document.addEventListener('keydown', (event) => {
   }
 });
 window.addEventListener('message', (event) => {
-  const frame = $('comparison').querySelector('iframe');
-  if (event.origin !== location.origin || !frame || event.source !== frame.contentWindow) return;
-  if (event.data?.type === 'lego-detail-back') showPage('menu');
-  if (event.data?.type === 'lego-detail-close') requestClose();
+  if (event.origin !== location.origin || event.source !== parent || event.source === window) return;
+  if (event.data?.type === 'lego-verification-error') {
+    submittingVerification = false;
+    verificationError = event.data.message;
+    renderVerification();
+  }
+  if (event.data?.type !== 'lego-verification-state') return;
+  verification = event.data.verification;
+  if (verification.running || verification.state !== 'pending' || verification.message) submittingVerification = false;
+  if (verification.path && verification.path !== modelPath) {
+    query.set('path', verification.path);
+    query.set('view', currentPage);
+    location.replace('/lego?' + query);
+    return;
+  }
+  renderVerification();
 });
 
 fetch(`/api/lego-detail?${new URLSearchParams({path: modelPath})}`).then(async (response) => {
@@ -257,7 +288,8 @@ fetch(`/api/lego-detail?${new URLSearchParams({path: modelPath})}`).then(async (
   data = result;
   $('title').textContent = query.get('label') || `${data.folder} · LEGO 模型`;
   $('title').title = data.path;
-  if (query.get('view') === 'instructions') showPage('instructions');
+  const view = query.get('view');
+  if (['instructions', 'product', 'verification'].includes(view)) showPage(view);
 }).catch((error) => {
   showPage('message');
   $('message').textContent = error.message;
