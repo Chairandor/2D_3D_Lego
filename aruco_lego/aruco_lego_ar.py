@@ -403,8 +403,6 @@ def main():
                         board.set_pose(T_marker_to_gl)
                     else:
                         scene.set_pose(model_node, pose=T_marker_to_gl @ model_transform)
-                    cv2.drawFrameAxes(frame, K, np.zeros(5), rvec, tvec,
-                                     s * 0.6, 2)
 
             if easter:
                 pose = centered_pose(easter_centers[easter.model], easter_sizes[easter.model], K, width, height)
@@ -416,8 +414,12 @@ def main():
                 visible_pixels = int(visible.sum())
                 if visible_pixels:
                     status['rendered_frames'] += 1
+                    if not easter and status['rendered_frames'] == 1:
+                        print(f'AR SUCCESS: detected ID {args.marker_id}, overlay={visible_pixels} pixels', flush=True)
                 color_bgr = cv2.cvtColor(color_rgb, cv2.COLOR_RGB2BGR)
                 frame[visible] = color_bgr[visible]
+            if not easter and status['marker_tracked']:
+                cv2.drawFrameAxes(frame, K, np.zeros(5), rvec, tvec, s * 0.6, 2)
 
             if tracker and not args.no_skeleton:
                 tracker.draw(frame)

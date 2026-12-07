@@ -91,6 +91,8 @@ function render(data) {
   window.arucoState = state;
   const camera = state.camera || {};
   const gesture = camera.gesture || {};
+  $('arSettingsTitle').textContent = state.easter_mode ? '模型与 AR 设置' : 'LDraw 模型与 AR 设置';
+  $('arPreviewTitle').textContent = state.easter_mode ? 'ArUco 预览' : 'ArUco 乐高预览';
   $('arEaster').disabled = state.running && (state.phase !== 'running' || state.board_mode);
   $('arEaster').hidden = window.uiMode !== 'ar';
   for (const id of ['arMarkerId', 'arMarkerSize', 'arScaleMode']) $(id).closest('.ar-fields > div').hidden = !!state.easter_mode;
