@@ -71,11 +71,13 @@ class CorePathTests(unittest.TestCase):
 
     def test_launchers_accept_help_from_outside_the_checkout(self) -> None:
         project = Path(__file__).resolve().parents[2]
+        environment = {**os.environ, "PYTHONIOENCODING": "utf-8"}
         for name in ("pipeline_ui.py", "pipeline_2d_to_lego.py"):
             with self.subTest(launcher=name):
+                # Windows otherwise decodes the child's UTF-8 help using its local code page.
                 result = subprocess.run(
                     [sys.executable, str(project / "scripts/launchers" / name), "--help"],
-                    cwd=self.parent, capture_output=True, text=True, timeout=20,
+                    cwd=self.parent, env=environment, capture_output=True, encoding="utf-8", timeout=20,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn("--help", result.stdout)
