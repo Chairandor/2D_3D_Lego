@@ -1,11 +1,17 @@
 param(
     [Parameter(Mandatory = $true)]
-    [string]$RelativeUrl
+    [string]$RelativeUrl,
+    [string]$WeightsRoot = ''
 )
 
 $ErrorActionPreference = 'Stop'
 $repo = 'https://huggingface.co/tencent/Hunyuan3D-2/resolve/9cd649ba6913f7a852e3286bad86bfa9a2d83dcf'
-$root = 'E:\3D_TEST\models\weights\Hunyuan3D-2-paint'
+$projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$root = if ($WeightsRoot) {
+    $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($WeightsRoot)
+} else {
+    Join-Path $projectRoot 'models\weights\Hunyuan3D-2-paint'
+}
 $cache = Join-Path $root '.cache\huggingface\download'
 $partialEtags = @{
     'hunyuan3d-delight-v2-0/unet/diffusion_pytorch_model.safetensors' = '0ce61d15a43d11ba19079ab8f24dfce78b876d3f5291470079ef64b17e08ca58'

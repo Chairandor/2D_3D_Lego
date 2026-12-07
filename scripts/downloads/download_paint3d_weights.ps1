@@ -1,6 +1,15 @@
+param(
+    [string]$WeightsRoot = ''
+)
+
 $ErrorActionPreference = "Stop"
 
-$root = "E:\3D_TEST\models\weights\Paint3D"
+$projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$root = if ($WeightsRoot) {
+    $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($WeightsRoot)
+} else {
+    Join-Path $projectRoot 'models\weights\Paint3D'
+}
 
 $files = @(
     @("stable-diffusion-v1-5/stable-diffusion-v1-5", "model_index.json", "$root\sd15\model_index.json"),

@@ -12,13 +12,13 @@ Linux 与 Windows 使用相同代码。保留 Windows 的默认 SSH 着色方式
 
 链接的目标需要可读、环境解释器需要可执行。不要向队友的环境安装包。虚拟环境不可直接从 Windows 复制到 Linux。
 
-如已有 LEGO 环境的依赖不匹配，可为新项目建立独立的小型兼容环境，在 `config.local.json` 中设置 `LEGO_PYTHON` 和 `LEGO_CLI` 的绝对路径；保留原环境。复用二进制包时必须保持相同的 Python 主次版本和平台。当前 Windows 基线使用 pyldraw3 Git 固定版本 `465f783723ebd4f0a234b826b22b32f2c1d18b73`（包版本 1.6.1）。
+如已有 LEGO 环境的依赖不匹配，可为新项目建立独立的小型兼容环境，在 `configs/config.local.json` 中设置 `LEGO_PYTHON` 和 `LEGO_CLI` 的绝对路径；保留原环境。复用二进制包时必须保持相同的 Python 主次版本和平台。当前 Windows 基线使用 pyldraw3 Git 固定版本 `465f783723ebd4f0a234b826b22b32f2c1d18b73`（包版本 1.6.1）。
 
-首次使用前核对 `upstream.lock.json`。资源存在并不代表版本兼容；先运行轻量测试和单独的生成验收。原有项目及未提交改动应保留。
+首次使用前核对 `configs/upstream.lock.json`。资源存在并不代表版本兼容；先运行轻量测试和单独的生成验收。原有项目及未提交改动应保留。
 
 ## 本机 UniTEX
 
-新建不会提交的 `config.local.json`：
+新建不会提交的 `configs/config.local.json`：
 
 ```json
 {
@@ -42,7 +42,7 @@ cache/huggingface/
 ## 启动与访问
 
 ```bash
-bash pipeline_ui.sh --port 7865
+bash scripts/launchers/pipeline_ui.sh --port 7865
 ```
 
 默认使用物理 GPU 1；可通过环境变量改变。启动脚本设置独立的临时目录、编译缓存和离线模型模式，并读取项目内 `.env`。UI 监听服务器回环地址，不直接暴露给外网。
@@ -55,7 +55,7 @@ ssh -N -L 17865:127.0.0.1:7865 your-server
 
 浏览器打开 `http://127.0.0.1:17865/`。建模、着色、校正和 LEGO 求解都在服务器运行；这个连接只用于访问页面。
 
-阶段助手默认使用 GPT‑5.6 Sol。在服务器的 `.env` 中设置 `ASSISTANT_RELAY_BASE_URL` 和 `ASSISTANT_RELAY_API_KEY`，并执行 `chmod 600 .env`。图像编辑和百炼选项见 [阶段助手说明](../ASSISTANT_UI.md)。
+阶段助手默认使用 GPT‑5.6 Sol。在服务器的 `.env` 中设置 `ASSISTANT_RELAY_BASE_URL` 和 `ASSISTANT_RELAY_API_KEY`，并执行 `chmod 600 .env`。图像编辑和百炼选项见 [阶段助手说明](ASSISTANT_UI.md)。
 
 `pyldraw3` 的包和生成颜色目录是两项独立资源。新账号没有原生颜色目录时，可用 LEGO 环境执行以下初始化；只读取现有 `LDConfig.ldr`，生成文件和配置全部放在项目 `.runtime/` 内，不改变调色板映射算法：
 

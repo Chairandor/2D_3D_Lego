@@ -174,11 +174,15 @@ def main():
     parser.add_argument("--port", type=int, default=7876)
     args = parser.parse_args()
     root = (args.demo_root or Path(os.getenv("QYX_DEMO_ROOT", DEFAULT_DEMO))).resolve()
-    if not (root / "pipeline_ui.py").is_file():
-        parser.error("qyx 的 pipeline_ui.py 不存在，请指定 --demo-root。")
+    if (root / "workbench/web/pipeline_ui.py").is_file():
+        module = "workbench.web.pipeline_ui"
+    elif (root / "pipeline_ui.py").is_file():
+        module = "pipeline_ui"
+    else:
+        parser.error("qyx 工作台源码不存在，请用 --demo-root 指向包含 workbench/web/pipeline_ui.py 的仓库目录。")
     sys.dont_write_bytecode = True
     sys.path.insert(0, str(root))
-    demo = importlib.import_module("pipeline_ui")
+    demo = importlib.import_module(module)
     with mount(demo, env_file=args.env_file, jobs_dir=args.jobs_dir) as handler:
         with ThreadingHTTPServer(("127.0.0.1", args.port), handler) as server:
             print(f"qyx + 建筑乐高  http://127.0.0.1:{server.server_port}/", flush=True)

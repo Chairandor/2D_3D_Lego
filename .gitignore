@@ -50,6 +50,8 @@ models/
 weights/
 wheels/
 build_deps/
+build/
+dist/
 LDrawLibrary/
 model_cache/
 florence_models/
@@ -66,7 +68,7 @@ sam2_models/
 *.mpd
 *.npy
 
-# Upstream checkouts are fetched at the revisions recorded in upstream.lock.json
+# Upstream checkouts are fetched at the revisions recorded in configs/upstream.lock.json
 Hunyuan3D-2/
 legolization/
 Paint3D/

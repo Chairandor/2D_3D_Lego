@@ -11,7 +11,7 @@ def augment_html(html: str) -> str:
     if 'id="arch-workspace"' in html:
         return html
     if not all(anchor in html for anchor in (PREVIEW_BUTTON, IMAGE_WORKFLOW, '</head>', '</body>')):
-        raise ValueError('qyx 首页缺少工作台入口，请使用本版本的 pipeline_ui.py。')
+        raise ValueError('qyx 首页缺少工作台入口，请使用本版本的 scripts/launchers/pipeline_ui.py。')
     style = (ASSETS / 'architecture.css').read_text(encoding='utf-8')
     panel = (ASSETS / 'architecture.html').read_text(encoding='utf-8')
     script = (ASSETS / 'architecture.js').read_text(encoding='utf-8')

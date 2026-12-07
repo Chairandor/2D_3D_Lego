@@ -26,7 +26,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Run.ps1 -Mode check
 
 ## 从 UI 使用
 
-回到项目根目录启动 `pipeline_ui.bat`。点击 LEGO 模型卡片名称，在覆盖页选择「生成说明书」。已有相同输入 SHA256 的完整图文时直接打开，没有时自动排队生成。左边为当前步骤图，右边为本步零件，右下方翻步，右上方可下载完整 PDF。成品与总清单位于「成品展示」，该页右上方可单独导出带缩略图的清单 PDF。
+回到项目根目录启动 `scripts/launchers/pipeline_ui.bat`。点击 LEGO 模型卡片名称，在覆盖页选择「生成说明书」。已有相同输入 SHA256 的完整图文时直接打开，没有时自动排队生成。左边为当前步骤图，右边为本步零件，右下方翻步，右上方可下载完整 PDF。成品与总清单位于「成品展示」，该页右上方可单独导出带缩略图的清单 PDF。
 
 UI 由 [workbench/instructions/ui_instructions.py](../workbench/instructions/ui_instructions.py) 调用原生规划、渲染与分析接口，跳过课程项目的历史模型排除名单和历史成品索引。程序保留源模型的零件、颜色、位置和变换，不重建或优化几何。步骤优先沿用源 STEP，无 STEP 时用无求解的分层顺序安排，因此图文生成成功不等于拼搭稳定。
 
@@ -48,4 +48,4 @@ UI 使用的同一路线，在项目根目录也可执行：
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-退出码 0 表示静力检查通过，2 表示图文已保存但稳定性有风险/未完成，1 表示发生异常。来源与第三方许可见根目录 [THIRD_PARTY.md](../THIRD_PARTY.md)、`vendor/legolization060/NOTICE.md` 及 `assets/fonts/`。
+退出码 0 表示静力检查通过，2 表示图文已保存但稳定性有风险/未完成，1 表示发生异常。来源与第三方许可见[来源与许可说明](../docs/THIRD_PARTY.md)、`vendor/legolization060/NOTICE.md` 及 `assets/fonts/`。

@@ -14,7 +14,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--include-unitex", action="store_true", help="also fetch local reference UniTEX sources")
     args = parser.parse_args()
-    projects = json.loads((ROOT / "upstream.lock.json").read_text(encoding="utf-8"))
+    projects = json.loads((ROOT / "configs" / "upstream.lock.json").read_text(encoding="utf-8"))
     for relative, project in projects.items():
         if relative == "external/UniTEX" and not args.include_unitex:
             continue

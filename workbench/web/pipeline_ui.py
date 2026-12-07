@@ -50,7 +50,7 @@ ROOT = Path(__file__).resolve().parents[2]
 load_project_config(ROOT)
 import workbench.model_inputs.ui_3d_jobs as ui_3d_jobs
 import workbench.interaction.ui_aruco as ui_aruco
-PIPELINE = ROOT / "pipeline_2d_to_lego.py"
+PIPELINE = ROOT / "scripts" / "launchers" / "pipeline_2d_to_lego.py"
 LEGO_ROOT = ROOT / "legolization"
 LEGO_PYTHON = Path(os.environ.get("LEGO_PYTHON", str(venv_executable(LEGO_ROOT / ".venv", "python"))))
 SCALE_RECOMMENDER = ROOT / 'workbench/lego/lego_scale_recommendation.py'
@@ -608,7 +608,8 @@ class PipelineController:
                 raise RuntimeError("流水线正在运行，不能切换成果文件夹")
             if kind == "image":
                 old_folder = ui_result_folders.legacy_origin(run_dir)
-                nested_project = any((parent / "pipeline_ui.py").is_file() for parent in run_dir.parents
+                nested_project = any(((parent / "workbench/web/pipeline_ui.py").is_file()
+                                      or (parent / "pipeline_ui.py").is_file()) for parent in run_dir.parents
                                      if parent != ROOT and parent.is_relative_to(ROOT))
                 if not within_root(run_dir) or nested_project or (old_folder and Path(old_folder) != run_dir):
                     run_dir = ui_result_folders.import_image_folder(run_dir, ROOT)

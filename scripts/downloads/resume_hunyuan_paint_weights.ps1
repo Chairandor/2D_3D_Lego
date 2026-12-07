@@ -1,7 +1,16 @@
+param(
+    [string]$WeightsRoot = ''
+)
+
 $ErrorActionPreference = 'Stop'
 
 $repo = 'https://huggingface.co/tencent/Hunyuan3D-2/resolve/9cd649ba6913f7a852e3286bad86bfa9a2d83dcf'
-$root = 'E:\3D_TEST\models\weights\Hunyuan3D-2-paint'
+$projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$root = if ($WeightsRoot) {
+    $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($WeightsRoot)
+} else {
+    Join-Path $projectRoot 'models\weights\Hunyuan3D-2-paint'
+}
 $cache = Join-Path $root '.cache\huggingface\download'
 
 # Hugging Face stores partials by content ETag, not by destination filename.

@@ -64,7 +64,7 @@ CHAT_TOOLS = [
 def _safe_key() -> str:
     key = os.environ.get("DASHSCOPE_API_KEY", "").strip()
     if not key:
-        raise RuntimeError("服务器尚未配置 DASHSCOPE_API_KEY；请填写 config.local.json 中的密钥并重启 UI")
+        raise RuntimeError("服务器尚未配置 DASHSCOPE_API_KEY；请填写 configs/config.local.json 中的密钥并重启 UI")
     return key
 
 

@@ -1,11 +1,10 @@
 # 2D → Hunyuan → UniTEX → 方位校正 → LEGO
 
-主入口是 `pipeline_2d_to_lego.bat`（或 `pipeline_2d_to_lego.py`）。流水线代码在
-`C:\path\2D_3D_Lego` 外层；不会修改 Hunyuan3D-2、UniTEX 或 legolization 仓库。
+主入口是 `scripts/launchers/pipeline_2d_to_lego.bat`（或 `scripts/launchers/pipeline_2d_to_lego.py`）。实现代码位于 `workbench/pipeline/`，以下命令从仓库根目录执行。Hunyuan3D-2、UniTEX 和 Legolization 使用各自的运行环境。
 
 ## 本地网页界面
 
-双击 `C:\path\2D_3D_Lego\pipeline_ui.bat` 会打开 `http://127.0.0.1:7865`。界面可以：
+双击 `C:\path\2D_3D_Lego\scripts\launchers\pipeline_ui.bat` 会打开 `http://127.0.0.1:7865`。界面可以：
 
 - 使用本地图片路径或上传一张图片；
 - 勾选已经通过的抠图、几何和 UniTEX 验收阶段；
@@ -34,31 +33,31 @@
 第一次运行生成抠图并停在输入验收：
 
 ```powershell
-C:\path\2D_3D_Lego\pipeline_2d_to_lego.bat E:\path\object.png
+C:\path\2D_3D_Lego\scripts\launchers\pipeline_2d_to_lego.bat E:\path\object.png
 ```
 
 确认 `input\review.png` 后，生成 Hunyuan 无色模型并停在几何验收：
 
 ```powershell
-C:\path\2D_3D_Lego\pipeline_2d_to_lego.bat E:\path\object.png --accept-preprocess
+C:\path\2D_3D_Lego\scripts\launchers\pipeline_2d_to_lego.bat E:\path\object.png --accept-preprocess
 ```
 
 确认无色模型后，生成 UniTEX 六视图预览：
 
 ```powershell
-C:\path\2D_3D_Lego\pipeline_2d_to_lego.bat E:\path\object.png --accept-preprocess --accept-geometry
+C:\path\2D_3D_Lego\scripts\launchers\pipeline_2d_to_lego.bat E:\path\object.png --accept-preprocess --accept-geometry
 ```
 
 确认 `unitex\mv_rgb.png` 后，完成贴图和方位校正，但仍不构建积木：
 
 ```powershell
-C:\path\2D_3D_Lego\pipeline_2d_to_lego.bat E:\path\object.png --accept-preprocess --accept-geometry --accept-unitex
+C:\path\2D_3D_Lego\scripts\launchers\pipeline_2d_to_lego.bat E:\path\object.png --accept-preprocess --accept-geometry --accept-unitex
 ```
 
 确认 `oriented\mesh_upright.glb` 后，才允许构建积木：
 
 ```powershell
-C:\path\2D_3D_Lego\pipeline_2d_to_lego.bat E:\path\object.png --accept-preprocess --accept-geometry --accept-unitex --build-lego
+C:\path\2D_3D_Lego\scripts\launchers\pipeline_2d_to_lego.bat E:\path\object.png --accept-preprocess --accept-geometry --accept-unitex --build-lego
 ```
 
 带有效 Alpha、存在透明背景、主体非空且至少三个角透明的图片会被视为标准输入，
@@ -76,10 +75,10 @@ C:\path\2D_3D_Lego\pipeline_2d_to_lego.bat E:\path\object.png --accept-preproces
 
 ```powershell
 # 从无色模型接 UniTEX（仍需原参考图）
-C:\path\2D_3D_Lego\pipeline_2d_to_lego.bat E:\path\object.png --from-shape E:\path\shape.glb --accept-preprocess --accept-geometry
+C:\path\2D_3D_Lego\scripts\launchers\pipeline_2d_to_lego.bat E:\path\object.png --from-shape E:\path\shape.glb --accept-preprocess --accept-geometry
 
 # 从已经贴好图的模型开始做方位校正
-C:\path\2D_3D_Lego\pipeline_2d_to_lego.bat --from-textured E:\path\textured_mesh.glb
+C:\path\2D_3D_Lego\scripts\launchers\pipeline_2d_to_lego.bat --from-textured E:\path\textured_mesh.glb
 ```
 
 UniTEX 默认连接 `user@your-gpu-host`，使用
@@ -93,6 +92,6 @@ UniTEX 默认连接 `user@your-gpu-host`，使用
 
 点击 LEGO 卡片名称，在覆盖页面选择「生成说明书」。已有完整说明书时直接进入分步阅读；没有时自动排队生成，生成期间可以返回其他页面，重新进入会恢复任务进度。图文生成完成后即可阅读，后续静力分析继续运行。左侧显示当前步骤图，右侧只列本步零件，右下方用「上一步 / 下一步」切换，也支持左右方向键；有补充视角时可在该步查看另一侧。顶部可下载 PDF。总零件统计和成品模型仍在「成品展示」中。
 
-本机说明书工程位于 `instructions_workbench/`，使用自己的 `.venv`。按该工程 README 安装 Python 3.12 依赖，在 `config/local.json` 配置 LeoCAD、完整 LDraw 库和项目内的输出目录。本机输出在 `runs/lego-instructions/`。UI 通过自有适配器 [workbench/instructions/ui_instructions.py](workbench/instructions/ui_instructions.py) 调用其原生规划、渲染和图文导出接口，不使用队友的历史模型排除名单或成品索引，也不修改随附 Legolization 源码。
+本机说明书工程位于 `instructions_workbench/`，使用自己的 `.venv`。按该工程 README 安装 Python 3.12 依赖，在 `config/local.json` 配置 LeoCAD、完整 LDraw 库和项目内的输出目录。本机输出在 `runs/lego-instructions/`。UI 通过自有适配器 [workbench/instructions/ui_instructions.py](../workbench/instructions/ui_instructions.py) 调用其原生规划、渲染和图文导出接口，不使用队友的历史模型排除名单或成品索引，也不修改随附 Legolization 源码。
 
 说明书根据输入 MPD/LDR 的 SHA256 匹配，文件内容改变后不会套用旧版结果。同一模型的重复点击复用同一任务，不同模型的生成任务依次运行。步骤图、逐步 BOM 和 PDF 不齐全时不会当作已完成结果；页面会显示实际生成错误并允许重试。说明书生成与静力分析状态分开，已知步骤风险显示在对应步骤下方。

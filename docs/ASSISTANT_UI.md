@@ -1,15 +1,15 @@
 # 流水线阶段助手（本机试用版）
 
-在项目目录运行 `pipeline_ui.bat`，打开 `http://127.0.0.1:7865/`。阶段助手默认显示 GPT‑5.6 Sol，使用前在环境变量或本机的 `config.local.json` 中设置 `ASSISTANT_RELAY_BASE_URL` 和 `ASSISTANT_RELAY_API_KEY`，然后重启 UI。API 地址需使用 HTTPS，服务需支持 Responses API 和 `gpt-5.6-sol`。密钥只保存在本机配置或环境变量中。
+在项目目录运行 `scripts/launchers/pipeline_ui.bat`，打开 `http://127.0.0.1:7865/`。阶段助手默认显示 GPT‑5.6 Sol，使用前在环境变量或本机的 `configs/config.local.json` 中设置 `ASSISTANT_RELAY_BASE_URL` 和 `ASSISTANT_RELAY_API_KEY`，然后重启 UI。API 地址需使用 HTTPS，服务需支持 Responses API 和 `gpt-5.6-sol`。密钥只保存在本机配置或环境变量中。
 
 右侧「阶段助手」可按阶段操作或直接与对话模型交流。要在 GPT 模式下自动修改透明底图或六视图，还需设置 `ASSISTANT_IMAGE_RELAY_MODEL` 和 `ASSISTANT_IMAGE_RELAY_API_KEY`，生成结果为独立的 PNG 修改版。LEGO 阶段可请求输入检查、构建、重拼、稳定性分析、修复、渲染、说明书和零件目录推断。3D 几何编辑由独立的 3D 修改助手处理。
 
-使用百炼时，在 `config.local.json` 中把 `ASSISTANT_RELAY_MODEL` 显式设为 `""`，并设置 `DASHSCOPE_API_KEY`。此模式提供 Qwen3.8 Max 和 Qwen3.8 Flash。将 `ASSISTANT_IMAGE_RELAY_MODEL` 也留空即可使用千问图像编辑。
+使用百炼时，在 `configs/config.local.json` 中把 `ASSISTANT_RELAY_MODEL` 显式设为 `""`，并设置 `DASHSCOPE_API_KEY`。此模式提供 Qwen3.8 Max 和 Qwen3.8 Flash。将 `ASSISTANT_IMAGE_RELAY_MODEL` 也留空即可使用千问图像编辑。
 
 图片或 LEGO 的修改版不会覆盖原版。卡片上先点一版，再在蒙层中确认，才会记录选择。选择新的透明底图片会创建新运行分支，从输入阶段继续；选择六视图会创建分支，复用无色模型和远端 UniTEX 缓存进行投影。原分支的下游产物在新产物出来前仍可查看。LEGO 新构建输出留在独立任务目录；已有模型的重拼或修复作为候选比较。运行到下一验收点不会自动开始积木构建。
 
 LEGO 操作遵循仓库 `skills/` 的任务划分，但 skill 本身不是可调用 API；实际执行的是受限参数的 Legolization CLI。`special_parts` 仅启用支持的斜坡、光面砖和 SNOT 饰面，不保证异形件数量增加，也不自动导入任意新零件。`balanced` 通常比 `fast` 慢得多。对多个 LEGO 尺寸或版本，助手会要求先明确目标，不会擅自挑选。
 
-六视图只允许修颜色。[workbench/web/ui_six_view.py](workbench/web/ui_six_view.py) 沿分支找到本次几何最初生成的六视图和 `mv_alpha.png`，首次编辑时将二者冻结在该运行目录的 `ui_revisions/six_view_reference/`。后续分支、反复编辑、手动上传都复用这份固定蒙版，不根据 AI 输出重新分割。只合入完全不透明的主体内部 RGB；原始背景、轮廓边界、抗锯齿像素、Alpha、图片尺寸和六格坐标保持原样。缺少原始蒙版、固定文件校验失败、尺寸不一致时直接拒绝，不猜蒙版或缩放图片。生成、上传及采用候选时均执行检查；旧的未受约束候选不能绕过检查。无需人工确认蒙版。
+六视图只允许修颜色。[workbench/web/ui_six_view.py](../workbench/web/ui_six_view.py) 沿分支找到本次几何最初生成的六视图和 `mv_alpha.png`，首次编辑时将二者冻结在该运行目录的 `ui_revisions/six_view_reference/`。后续分支、反复编辑、手动上传都复用这份固定蒙版，不根据 AI 输出重新分割。只合入完全不透明的主体内部 RGB；原始背景、轮廓边界、抗锯齿像素、Alpha、图片尺寸和六格坐标保持原样。缺少原始蒙版、固定文件校验失败、尺寸不一致时直接拒绝，不猜蒙版或缩放图片。生成、上传及采用候选时均执行检查；旧的未受约束候选不能绕过检查。无需人工确认蒙版。
 
 限制：固定蒙版能保护外部轮廓，生成式编辑仍可能改错主体内部颜色或纹理，修改结果仍需在卡片比较确认；它不会变成可靠的 3D 几何编辑器。透明底输入图使用另一套编辑流程，若服务没有返回新 alpha，会保留原 alpha，因此未必能补回被旧掩膜截掉的区域。选择六视图后的远端投影必须仍能连接已配置的 UniTEX 服务器；缓存缺失时会重新运行 UniTEX 第一阶段。停止图像任务会丢弃晚到的结果，但已发送的 API 请求可能仍计费。

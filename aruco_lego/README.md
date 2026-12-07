@@ -43,7 +43,7 @@ Gemini 通过 USB3 连接；先关闭占用它的 InfraredViewer / Orbbec Viewer
 
 工作目录是 `C:\Users\19653\Desktop\LEGOLIZER\aruco_lego`。已在 `.venv` 中用 Python 3.10.21 安装依赖；`requirements-lock.txt` 记录本次实际版本。
 
-**图形界面已合并进 `../2D_3D_Lego/pipeline_ui.py`**：在 `2D_3D_Lego` 目录运行 `./start_aruco_ui.ps1`，打开原工作台的“ArUco 预览”标签，选择 LDR / MPD 后即可旋转查看并启动网页内摄像头 AR。参数、停止、模型切换和下载都在同一页面完成，沿用该项目原有配色与卡片。下面的 `start_ar.ps1` 仍保留为独立 OpenCV 窗口入口。
+**图形界面已合并进 `../2D_3D_Lego/scripts/launchers/pipeline_ui.py`**：在 `2D_3D_Lego` 目录运行 `./scripts/launchers/start_aruco_ui.ps1`，打开原工作台的“ArUco 预览”标签，选择 LDR / MPD 后即可旋转查看并启动网页内摄像头 AR。参数、停止、模型切换和下载都在同一页面完成，沿用该项目原有配色与卡片。下面的 `start_ar.ps1` 仍保留为独立 OpenCV 窗口入口。
 
 在此目录的 PowerShell 中运行：
 

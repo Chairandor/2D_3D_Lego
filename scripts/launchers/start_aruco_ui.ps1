@@ -4,7 +4,7 @@ param(
     [switch]$NoBrowser
 )
 $ErrorActionPreference = 'Stop'
-$projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $url = "http://127.0.0.1:$Port/?mode=ar"
 $existing = $null
 try { $existing = Invoke-RestMethod "http://127.0.0.1:$Port/api/ar/bootstrap" -TimeoutSec 2 } catch {}
@@ -25,7 +25,7 @@ if (-not $PythonExe) {
 if (-not (Test-Path -LiteralPath $PythonExe)) {
     throw '未找到本机 AR Python 环境。用 -PythonExe 指定可运行工作台的 Python，或先配置 aruco_lego/.venv。'
 }
-$uiArgs = @('-u', (Join-Path $projectRoot 'pipeline_ui.py'), '--port', "$Port", '--mode', 'ar')
+$uiArgs = @('-u', (Join-Path $projectRoot 'scripts\launchers\pipeline_ui.py'), '--port', "$Port", '--mode', 'ar')
 if ($NoBrowser) { $uiArgs += '--no-browser' }
 Write-Host "ArUco 页面已合并在原工作台：$url；Ctrl+C 退出并释放相机。"
 & $PythonExe @uiArgs

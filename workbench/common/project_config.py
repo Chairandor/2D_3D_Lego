@@ -58,7 +58,9 @@ def terminate_process_tree(process: object) -> None:
 
 
 def load_project_config(root: Path) -> None:
-    path = root / "config.local.json"
+    path = root / "configs" / "config.local.json"
+    if not path.is_file():
+        path = root / "config.local.json"
     if not path.is_file():
         return
     values = json.loads(path.read_text(encoding="utf-8-sig"))

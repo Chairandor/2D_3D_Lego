@@ -33,6 +33,6 @@ UI 另用每个主运行目录的 `ui_current_state.json` 记录当前分支、�
 
 ## 阶段助手与候选版本
 
-[workbench/agents/ui_assistant.py](../workbench/agents/ui_assistant.py) 向百炼对话服务提供受限工具选择，[workbench/agents/ui_agent_jobs.py](../workbench/agents/ui_agent_jobs.py) 负责图片编辑或 Legolization CLI 的后台任务，[workbench/web/ui_revisions.py](../workbench/web/ui_revisions.py) 保存候选、确认状态与分支。输入图候选和六视图候选在确认后分别建立新分支；旧产物在后续阶段尚未生成时仍可查看。三维模型编辑通过 Prox-E 会话生成候选，用户采用后送入后续 LEGO 流程。LEGO 操作使用开放的原生工具，局部零件修改能力以各工具为准。有关环境变量和现阶段限制，见 [部署说明](SETUP.md) 与 [阶段助手说明](../ASSISTANT_UI.md)。
+[workbench/agents/ui_assistant.py](../workbench/agents/ui_assistant.py) 向百炼对话服务提供受限工具选择，[workbench/agents/ui_agent_jobs.py](../workbench/agents/ui_agent_jobs.py) 负责图片编辑或 Legolization CLI 的后台任务，[workbench/web/ui_revisions.py](../workbench/web/ui_revisions.py) 保存候选、确认状态与分支。输入图候选和六视图候选在确认后分别建立新分支；旧产物在后续阶段尚未生成时仍可查看。三维模型编辑通过 Prox-E 会话生成候选，用户采用后送入后续 LEGO 流程。LEGO 操作使用开放的原生工具，局部零件修改能力以各工具为准。有关环境变量和现阶段限制，见 [部署说明](SETUP.md) 与 [阶段助手说明](ASSISTANT_UI.md)。
 
 六视图经 [workbench/web/ui_six_view.py](../workbench/web/ui_six_view.py) 固定最初六视图与原生 `mv_alpha.png`，后续编辑沿纹理分支继承同一蒙版。只合入完全不透明主体的内部 RGB，原始背景、Alpha、抗锯齿和边缘带保持像素一致；缺原始蒙版、快照校验失败或尺寸变化会拒绝编辑。此约束不能消除主体内部颜色/纹理幻觉，仍需比较候选。

@@ -25,7 +25,7 @@ PARAMETRIC_VISION_TIMEOUT=150
 其他服务可替换地址、模型和密钥，并移除该服务不支持的思考模式选项。程序会把提交的照片发给配置的视觉端点，常规建筑的审校请求还会发送当前方案的积木预览。示例生成只在本机运行。
 
 ```sh
-python pipeline_ui.py --mode architecture
+python scripts/launchers/pipeline_ui.py --mode architecture
 ```
 
 主工作台默认位于 `http://127.0.0.1:7865/?mode=architecture`。也可运行 `python -m parametric_web.server --port 7876` 在指定端口启动集成工作台。对于其他部署位置，可使用独立启动器的 `--env-file`、`--jobs-dir` 和 `--demo-root`。指定工作台目录时，请使用包含本版导航的代码。

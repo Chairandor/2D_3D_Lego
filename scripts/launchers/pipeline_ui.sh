@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 if [[ -f .env ]]; then
     set -a
     source .env
@@ -21,4 +21,4 @@ export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"
 export TRANSFORMERS_OFFLINE="${TRANSFORMERS_OFFLINE:-1}"
 export DIFFUSERS_OFFLINE="${DIFFUSERS_OFFLINE:-1}"
 mkdir -p "$TMPDIR" "$TORCH_EXTENSIONS_DIR" "$XDG_CACHE_HOME"
-exec "${UI_PYTHON:-$PWD/.venv-hunyuan/bin/python}" -u pipeline_ui.py --no-browser "$@"
+exec "${UI_PYTHON:-$PWD/.venv-hunyuan/bin/python}" -u scripts/launchers/pipeline_ui.py --no-browser "$@"

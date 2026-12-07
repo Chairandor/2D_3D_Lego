@@ -6,9 +6,9 @@ checkout.  Expensive stages are resumable and review-gated.
 
 Usage (from any terminal)::
 
-    python pipeline_2d_to_lego.py your.png
-    python pipeline_2d_to_lego.py your.png --accept-geometry
-    python pipeline_2d_to_lego.py your.png --from-shape shape.glb
+    python scripts/launchers/pipeline_2d_to_lego.py your.png
+    python scripts/launchers/pipeline_2d_to_lego.py your.png --accept-geometry
+    python scripts/launchers/pipeline_2d_to_lego.py your.png --from-shape shape.glb
 
 Outputs land in ``runs\\<name>\\`` by default:
   - ``input/foreground.png``                 accepted RGBA cutout

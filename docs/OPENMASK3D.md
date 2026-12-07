@@ -34,7 +34,7 @@ ssh -F none -o ExitOnForwardFailure=yes -N -L 18765:127.0.0.1:8765 user@openmask
 
 ## 连接已有的 GPU 环境
 
-在本机忽略的 `config.local.json` 或环境变量中指定以下配置。`OPENMASK3D_PYTHON` 是服务器上已经装好 OpenMask3D 的独立 Python 可执行文件，`OPENMASK3D_CHECKPOINT` 是已有的 mask head 权重。
+在本机忽略的 `configs/config.local.json` 或环境变量中指定以下配置。`OPENMASK3D_PYTHON` 是服务器上已经装好 OpenMask3D 的独立 Python 可执行文件，`OPENMASK3D_CHECKPOINT` 是已有的 mask head 权重。
 
 | 配置 | 含义 |
 | --- | --- |

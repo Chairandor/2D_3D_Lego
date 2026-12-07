@@ -8,11 +8,11 @@ import sys
 
 def main(argv=None) -> int:
     root = Path(__file__).resolve().parents[3]
-    interface = root / "pipeline_ui.py"
-    if not interface.is_file():
-        interface = root / "2D_3D_Lego/pipeline_ui.py"
-    if not interface.is_file():
-        raise SystemExit("找不到 pipeline_ui.py，请在包含合并工作台源码的项目中运行")
+    candidates = (root / "scripts/launchers/pipeline_ui.py", root / "pipeline_ui.py",
+                  root / "2D_3D_Lego/scripts/launchers/pipeline_ui.py", root / "2D_3D_Lego/pipeline_ui.py")
+    interface = next((path for path in candidates if path.is_file()), None)
+    if interface is None:
+        raise SystemExit("找不到工作台启动器，请在包含 scripts/launchers/pipeline_ui.py 的源码项目中运行")
     args = list(sys.argv[1:] if argv is None else argv)
     if "--root" in args:
         position = args.index("--root")

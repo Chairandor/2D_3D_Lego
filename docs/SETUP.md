@@ -12,7 +12,7 @@ cd 2D_3D_Lego
 python scripts/fetch_upstreams.py
 ```
 
-脚本根据 `upstream.lock.json` 获取 Hunyuan、Legolization 与 SAM 2。默认不获取本机 UniTEX，因为实际推理在 Linux；需要查看源码时加 `--include-unitex`。已有目录只检查版本，不自动覆盖。
+脚本根据 `configs/upstream.lock.json` 获取 Hunyuan、Legolization 与 SAM 2。默认不获取本机 UniTEX，因为实际推理在 Linux；需要查看源码时加 `--include-unitex`。已有目录只检查版本，不自动覆盖。
 
 ## 2. 配置本机环境
 
@@ -179,7 +179,7 @@ git -C UniTEX checkout --detach affa1e29e665670dbdfd13ee4a3a68a45942df47
 ## 4. 配置并启动 UI
 
 ```powershell
-Copy-Item config.example.json config.local.json
+Copy-Item configs/config.example.json configs/config.local.json
 ```
 
 编辑本地配置：
@@ -195,28 +195,28 @@ Copy-Item config.example.json config.local.json
 
 GPU 编号指远端物理 GPU 编号；只有一张卡时应使用 0。UI 中的选择会覆盖此次任务的编号。环境变量优先于配置文件，CLI 的显式参数再覆盖默认值。`HUNYUAN_PYTHON` 可指定另一个 Hunyuan Python；默认使用项目 `.venv-hunyuan`。旧抠图路线可单独配置 `LEGACY_IMAGE_PYTHON`。
 
-确认 SSH 可用后双击 `pipeline_ui.bat`，或：
+确认 SSH 可用后双击 `scripts/launchers/pipeline_ui.bat`，或：
 
 ```powershell
-.\.venv-hunyuan\Scripts\python.exe .\pipeline_ui.py
+.\.venv-hunyuan\Scripts\python.exe .\scripts\launchers\pipeline_ui.py
 ```
 
 打开 `http://127.0.0.1:7865/`，保持启动终端开启。UI 当前一个任务运行时拒绝启动另一个任务，避免把已有任务覆盖。
 
 ### 可选：配置阶段助手
 
-主流水线可独立运行。右侧阶段助手默认使用 GPT‑5.6 Sol。请在环境变量或本机 `config.local.json` 中设置 `ASSISTANT_RELAY_BASE_URL` 和 `ASSISTANT_RELAY_API_KEY`，然后重启 UI。仅在当前 PowerShell 窗口配置时，可以这样启动：
+主流水线可独立运行。右侧阶段助手默认使用 GPT‑5.6 Sol。请在环境变量或本机 `configs/config.local.json` 中设置 `ASSISTANT_RELAY_BASE_URL` 和 `ASSISTANT_RELAY_API_KEY`，然后重启 UI。仅在当前 PowerShell 窗口配置时，可以这样启动：
 
 ```powershell
 $env:ASSISTANT_RELAY_BASE_URL = Read-Host '输入 GPT API 地址'
 $relayKey = Read-Host '输入 GPT API Key' -AsSecureString
 $env:ASSISTANT_RELAY_API_KEY = [pscredential]::new('relay', $relayKey).GetNetworkCredential().Password
-.\pipeline_ui.bat
+.\scripts\launchers\pipeline_ui.bat
 ```
 
-密钥只保存在本机配置或环境变量中。若通过 Windows 用户环境变量界面设置，重新打开终端后再启动 UI。图像编辑和百炼选项见 [阶段助手说明](../ASSISTANT_UI.md)。
+密钥只保存在本机配置或环境变量中。若通过 Windows 用户环境变量界面设置，重新打开终端后再启动 UI。图像编辑和百炼选项见 [阶段助手说明](ASSISTANT_UI.md)。
 
-阶段助手生成的是候选，不会直接覆盖原版。选定输入图片后会从输入阶段建立新分支；选定六视图后会复用无色模型和 UniTEX 缓存建立贴图分支。两者都需在卡片上确认并手动运行下一验收点。LEGO 助手能调用的操作与限制见 [阶段助手说明](../ASSISTANT_UI.md)。
+阶段助手生成的是候选，不会直接覆盖原版。选定输入图片后会从输入阶段建立新分支；选定六视图后会复用无色模型和 UniTEX 缓存建立贴图分支。两者都需在卡片上确认并手动运行下一验收点。LEGO 助手能调用的操作与限制见 [阶段助手说明](ASSISTANT_UI.md)。
 
 ## 5. 初次验收建议
 
