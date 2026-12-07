@@ -2,6 +2,171 @@
 
 将照片、三维模型或场景中的物体制作成数字 LEGO 模型，并在网页中预览、下载 MPD 和查看拼搭产物。
 
+## 1 项目背景
+
+自主设计积木模型需要同时处理物体形状、表面颜色、零件布局和拼搭顺序。本项目通过三维重建、场景理解与参数化生成，将日常获得的视觉素材转换为标准 LDraw 积木表示，使用户能在网页中检查中间结果、调整设计，并导出用于预览和拼搭的文件。
+
+## 2 系统概览
+
+系统按输入、模型处理、积木生成、交互与拼搭四层组织。不同输入经过相应处理后，进入通用网格乐高化或建筑参数化生成路径。阶段 Agent 支持用户在处理中修改候选并选择采用版本。
+
+| 层次 | 处理内容 | 主要产物 |
+| --- | --- | --- |
+| 多源数据输入 | 物体图片、STL/PLY、三维场景、建筑照片 | 前景图、网格、点云或建筑设计参数 |
+| 三维模型处理 | 几何生成、纹理生成、点云重建、场景目标提取、朝向与颜色处理 | 彩色 GLB、规范化 PLY |
+| LEGO 模型生成 | 网格体素化与积木布局，或建筑结构规则铺排 | LDraw MPD/LDR、零件清单 |
+| 交互与拼搭 | 模型预览、候选编辑、说明书、结构分析、AR 和手势控制 | 步骤图、PDF/HTML、分析报告、实时画面 |
+
+单图路线依次完成主体提取、Hunyuan3D-2mini 几何生成、UniTEX 六视图与 LTM 贴图、朝向校正、LEGO 色板映射和 Legolization 构建。建筑路线由视觉 Agent 编写结构参数，再用真实 LDraw 零件搭建。
+
+## 3 功能清单与实现方式
+
+按网页中的用户操作，项目提供 **5 个入口**，以及预览、编辑、版本管理、零件清单、说明书和结构验证等配套能力。下表列出当前代码中的功能；各功能所需环境见第 5 节。
+
+### 3.1 五个入口
+
+| 网页入口 | 能完成什么 | 如何实现 | 主要输出 |
+| --- | --- | --- | --- |
+| 图片 → 3D → LEGO | 从单张主体照片分阶段生成彩色三维模型和积木 | Florence-2 + SAM 2 提取主体，Hunyuan3D-2mini 生成无色网格，UniTEX 生成六视图并贴图，校正朝向及映射积木色后调用 Legolization | 前景 PNG、几何/贴图 GLB、LEGO 输入 PLY、MPD |
+| 3D 文件 → LEGO | 将 STL、无色 PLY、有色 PLY 转为积木 | STL 整理网格；PLY 估计法线并用 Poisson 重建表面，有色 PLY 传递 RGB 并可烘焙贴图；按源单位、上轴和 Stud 宽度体素化与排砖 | Mesh、彩色/贴图模型、阶段记录、MPD |
+| 场景分割 → LEGO | 从三维扫描场景中检索并提取一个目标，再转换积木 | OpenMask3D 生成实例，CLIP 文本特征排序，Scene Explorer 高亮所选实例，提取对应彩色 PLY 后接入三维转换 | 目标预览、实例 PLY、MPD；也支持导入已有目标彩色 PLY |
+| ArUco 预览 | 在摄像头画面中放置积木模型，并用手势旋转 | 读取 LDR/MPD 的真实零件几何，OpenCV ArUco + solvePnP 求姿态，PyRender 叠加；MediaPipe 识别食指方向 | 网页模型预览、实时 AR 视频、朝向/比例控制 |
+| 参数化建筑 | 从建筑参考图生成可调整的积木建筑 | 视觉 API 分析照片并编写 JSON，程序编译比例设计、搭建墙体/门窗/屋顶，用照片与候选渲染比对后导出 | MPD、GLB、BOM CSV、识图/设计/最终参数与审校 JSON |
+
+图片与三维输入的可下载素材见[公开示例](docs/examples/README.md)，场景检索过程见[场景示例](docs/examples/scenes.md)。
+
+### 3.2 配套能力
+
+| 功能 | 用户可执行的操作 | 实现与适用范围 |
+| --- | --- | --- |
+| 三维与积木预览 | 拖动旋转、滚轮缩放、重置视角、下载模型 | 网页使用随仓库提供的 Three.js；MPD 展开依赖完整 LDraw 库。AR 视频由相机运行环境生成 |
+| 分阶段执行与尺寸选择 | 单独执行抠图、几何、六视图、贴图和 LEGO；修改目标 Stud 宽度重新构建 | 图片流程由阶段控制器调度独立 Python 子进程，图片页可调用 Legolization 原生尺寸推荐；不同宽度/模型版本有独立结果 |
+| 阶段图像编辑与 LEGO 操作助手 | 通过自然语言修改输入图、六视图颜色，调用受支持的 LEGO 检查、构建、分析、修复、渲染和导出 | Agent 只调当前阶段开放的工具；六视图使用冻结的原始蒙版保护背景与轮廓，候选经确认后采用 |
+| 三维模型编辑 | 打开彩色模型的编辑对话、检查候选、保存命名版本、继续编辑 | Prox-E / SuperDec 在独立运行环境处理网格；工作台管理临时会话、检查、保存与下游 LEGO 输入选择 |
+| 历史版本与任务管理 | 打开已有成果、加载阶段版本、采用或恢复候选、查看日志、停止支持停止的当前任务 | `ui_current_state.json` 和版本记录保存选择；图片、3D 文件、场景及助手任务各有调度/停止逻辑。建筑失败任务可用原照片记录创建新重试任务 |
+| 成品与零件清单 | 打开 LEGO 详情、查看零件类型/颜色/数量，导出图文清单 PDF | 原生 BOM 读取源 MPD；Three.js 渲染零件缩略图，ReportLab 生成 PDF。建筑页直接提供 BOM CSV |
+| 拼搭说明书 | 生成步骤、翻页查看本步零件、下载 PDF | 说明书工程保留原 STEP/子组件边界并拆分大步骤，无 STEP 时建立分层顺序，LeoCAD 渲染，输出中文 PDF/HTML |
+| 结构验证与修复 | 图片流程中对当前待验证的 LEGO 排砖执行“验证并修复”；查看说明书的最终/逐步分析 | 图片控制器调用 Legolization / HiGHS 验证并尝试修复；3D 文件和场景结果可进入说明书静力分析，其详情页尚未接通同一验证按钮 |
+
+图片、3D 文件和场景页的 LEGO 卡片可进入统一详情页。建筑页当前提供模型预览与文件下载；需要说明书时，可将下载的 MPD 在图片页的“上传 GLB / MPD”入口导入，或使用独立说明书工具。网页打开、数字模型生成、说明书生成和静力分析分别有各自的完成状态。
+
+### 3.3 命令行与底层三维工具
+
+安装三维环境后，核心还提供以下命令行功能。RGB-D、数据集处理与底层体素操作通过 CLI 使用；网页中的五个入口提供前述交互流程。
+
+| 功能 | 命令 | 实现方式 |
+| --- | --- | --- |
+| 网格采样与点云重建 | `mesh-to-pointcloud`、`pointcloud-to-mesh` | Poisson Disk 表面采样，Poisson 或 Ball Pivoting 表面重建 |
+| 几何与体素互转 | `mesh-to-voxel`、`pointcloud-to-voxel`、`voxel-to-mesh` | 网格/点云体素化，Marching Cubes 提取体素表面 |
+| RGB-D 重建 | `rgbd-to-pointcloud`、`rgbd-to-mesh` | 根据图像、深度、内外参反投影，使用 TSDF 融合或点云与 Poisson 重建 |
+| 数据集准备 | `download-redwood`、`prepare-ycb-rgbd` | 获取 Redwood 样例，或注册 YCB HDF5 深度并生成重建清单 |
+| 通用乐高化 | `legoize`、`legalize` | 网格或已有 `occupancy.npz` 经后端生成布局、BOM 和审计产物 |
+| 本地查看 | `preview`、`ui` | Open3D 查看 STL/PLY/NPZ，或启动工作台 |
+
+命令定义位于 [src/legolizer/cli.py](src/legolizer/cli.py)。用三维环境的解释器执行 `python -m legolizer --help` 查看命令总表，执行 `python -m legolizer pointcloud-to-mesh --help` 等查看输入、单位和参数。网页 STL/PLY 流程另使用 `python -m legolizer.processing3d.file_pipeline` 模块入口。
+
+## 4 技术实现与代码组织
+
+目录对应以下八个技术模块。工作台的公共编排和网页状态管理集中在 `workbench/`，已有独立子系统按各自职责保留包结构。
+
+### 4.1 单图三维模型生成
+
+透明底输入经过有效性检查后直接复用，普通背景图用 Florence-2 定位主体、SAM 2 生成候选掩膜。Hunyuan3D-2mini 生成无色网格，UniTEX 分阶段生成六视图并完成 LTM 贴图。几何清理和轮廓检查供用户判断重建质量。
+
+代码位于 [workbench/image_generation/](workbench/image_generation)、[segmentation_lab/](segmentation_lab) 和 [unitex_tools/](unitex_tools)。
+
+### 4.2 三维几何处理与颜色映射
+
+利用主要表面方向、候选旋转、底部支撑和输入视角校正模型姿态并落地。纹理采样为顶点色后，映射到 LDraw 调色板，并通过局部颜色连贯处理减轻碎色。
+
+代码位于 [workbench/geometry/](workbench/geometry) 和 [src/legolizer/processing3d/](src/legolizer/processing3d)。
+
+### 4.3 多源三维数据处理
+
+STL 经网格清理后进入积木转换。PLY 点云估计法线并进行表面重建，彩色输入继续传递颜色。三维场景通过 OpenMask3D 实例分割和 CLIP 文本匹配提取目标，再接入单物体处理流程。
+
+工作台接入代码位于 [workbench/model_inputs/](workbench/model_inputs)，几何与点云算法位于 [src/legolizer/processing3d/](src/legolizer/processing3d)，场景推理入口位于 [segmentation_lab/openmask3d_worker.py](segmentation_lab/openmask3d_worker.py)。
+
+### 4.4 三维模型乐高化
+
+将规范化模型按目标 Stud 尺寸体素化，再交给 Legolization 生成积木布局。工作台保存独立尺寸的结果，可调用原生尺寸推荐、渲染和结构分析。普通构建与后续 Bundle 分别执行。
+
+接入代码位于 [workbench/lego/](workbench/lego) 和 [src/legolizer/integrations/](src/legolizer/integrations)，流水线调度位于 [workbench/pipeline/](workbench/pipeline)。
+
+### 4.5 参数化建筑生成
+
+视觉 Agent 从当前照片提取体块、屋顶、门窗、前廊和材质，编写比例设计。代码将相对尺寸转换为积木网格，校验构件边界并铺排标准零件。照片与积木预览可进入视觉审校，最终以同一组零件位姿导出 MPD、GLB 和 BOM。
+
+代码与配置说明位于 [parametric_web/](parametric_web)。
+
+### 4.6 拼搭说明书与结构稳定性分析
+
+说明书保留已有 STEP 和子组件边界，对大步骤拆分，无 STEP 时建立自下而上的初始顺序。LeoCAD 渲染步骤图，程序统计各步零件并导出 PDF/HTML。结构分析调用 Legolization 的刚体平衡模型与 HiGHS，分别记录求解状态和稳定性结果。
+
+网页接入位于 [workbench/instructions/](workbench/instructions)，规划、渲染和分析位于 [instructions_workbench/](instructions_workbench)。其 `vendor/` 保存固定版本的上游源码与许可。
+
+### 4.7 AR 预览与手势交互
+
+OpenCV 检测 ArUco 标记，并结合标记尺寸和相机参数估计姿态。PyRender 将真实积木几何叠加到相机画面。MediaPipe 跟踪手部关键点，经持续时间与帧数确认后按食指方向旋转显示模型，支持 Orbbec Gemini 2 彩色流。
+
+网页任务位于 [workbench/interaction/](workbench/interaction)，相机、LDraw 几何与交互实现位于 [aruco_lego/](aruco_lego)。
+
+### 4.8 多阶段创作 Agent
+
+根据阶段提供上下文和可用工具，检查模型请求的参数后调度图像编辑或 LEGO 操作。输入图和六视图候选保存到独立分支，六视图编辑使用原始蒙版保护布局与边缘。Prox-E 接入管理三维编辑会话及候选。
+
+代码位于 [workbench/agents/](workbench/agents)，版本与像素保护位于 [workbench/web/](workbench/web)。
+
+### 4.9 网页与后台如何衔接
+
+`scripts/launchers/pipeline_ui.py` 加载工作台服务，Python `ThreadingHTTPServer` 提供网页、JSON 接口和受限产物下载。原工作台由 `Handler` 分发请求，`Controller` 管理当前任务；前端轮询状态，展示中间产物并发起下一阶段。生成任务交给相应模型环境的子进程，网页服务负责参数、日志、结果和版本管理。
+
+建筑功能通过 `parametric_web.server.mount()` 挂到同一工作台，使用 `/api/architecture/` 接口和独立任务目录。浏览器上传图片后，后台执行视觉分析、设计编译、预览审校与模型导出，再向页面发布该任务的下载链接。场景探索则由代理接口连接已配置的 OpenMask3D 服务。
+
+| 代码位置 | 在实现中的职责 |
+| --- | --- |
+| [scripts/launchers/pipeline_ui.py](scripts/launchers/pipeline_ui.py) → [workbench/web/pipeline_ui.py](workbench/web/pipeline_ui.py) | 启动服务、`Handler` 路由、`Controller` 任务状态、图片模式界面 |
+| [workbench/pipeline/stage_console.py](workbench/pipeline/stage_console.py) / [stage_console_worker.py](workbench/pipeline/stage_console_worker.py) | 确定本次选中的阶段输入，执行单阶段操作并记录产物 |
+| [workbench/pipeline/pipeline_2d_to_lego.py](workbench/pipeline/pipeline_2d_to_lego.py) | Hunyuan、UniTEX、校正和 LEGO 的跨环境命令编排 |
+| [workbench/model_inputs/ui_3d_jobs.py](workbench/model_inputs/ui_3d_jobs.py) / [src/legolizer/processing3d/file_pipeline.py](src/legolizer/processing3d/file_pipeline.py) | STL/PLY 的网页任务与实际转换管线 |
+| [workbench/model_inputs/ui_openmask.py](workbench/model_inputs/ui_openmask.py) / [ui_scene_explorer.py](workbench/model_inputs/ui_scene_explorer.py) | 场景实例推理、文本排序、探索服务代理和目标下载 |
+| [parametric_web/vision.py](parametric_web/vision.py) / [photo_plan.py](parametric_web/photo_plan.py) / [builder.py](parametric_web/builder.py) | 照片到设计参数、设计到积木网格、统一导出 MPD/GLB/BOM |
+| [workbench/agents/](workbench/agents) / [workbench/web/ui_revisions.py](workbench/web/ui_revisions.py) | 自然语言工具路由、Prox-E 会话、修改候选及版本采用 |
+| [workbench/instructions/](workbench/instructions) / [instructions_workbench/src/lego_workbench/](instructions_workbench/src/lego_workbench) | BOM 与 PDF 接口、说明书规划/渲染和稳定性分析 |
+| [workbench/interaction/ui_aruco.py](workbench/interaction/ui_aruco.py) / [aruco_lego/](aruco_lego) | 相机任务、LDraw 几何、标记跟踪、视频与手势控制 |
+| [web_assets/](web_assets) / [parametric_web/frontend/](parametric_web/frontend) | 模式切换、模型查看器、详情页、说明书阅读和建筑上传界面 |
+
+### 目录导航
+
+| 目录 | 职责 |
+| --- | --- |
+| `workbench/image_generation/`、`workbench/geometry/` | 单图生成、几何检查与颜色处理 |
+| `workbench/model_inputs/`、`workbench/lego/` | 多源输入接入与积木构建 |
+| `workbench/instructions/`、`workbench/interaction/` | 拼搭产物、结构分析接入与 AR 任务 |
+| `workbench/agents/` | 阶段助手、图像与三维编辑 |
+| `workbench/pipeline/` | 全流程编排、阶段控制与后台 worker |
+| `workbench/web/`、`workbench/common/` | 网页服务、版本状态、配置与历史结果索引 |
+| `src/legolizer/` | 三维输入处理、体素化、CLI 和后端接入 |
+| `parametric_web/`、`aruco_lego/`、`instructions_workbench/` | 建筑、AR 和说明书子系统 |
+| `segmentation_lab/`、`unitex_tools/` | 主体分割及 UniTEX 接入工具 |
+| `experiments/` | Paint3D、原生 Hunyuan Paint、旧预处理等历史试验 |
+| `tests/workbench/`、`tests/` | 工作台回归与三维处理测试 |
+| `scripts/launchers/`、`scripts/downloads/` | 网页、流水线、AR 启动脚本及权重下载工具 |
+| `scripts/` | 部署检查、测试和渲染辅助工具 |
+| `configs/`、`configs/experiments/` | 主配置模板、上游版本锁和历史实验 YAML |
+| `requirements/` | 三维处理与完整回归测试的依赖清单 |
+| `web_assets/`、`docs/` | 网页资源、安装、功能和第三方来源说明 |
+| `.github/workflows/` | GitHub 自动测试工作流 |
+
+根目录保留项目介绍 `README.md`、标准 Python 打包入口 `pyproject.toml` 及 Git 配置。Python 业务代码按模块组织，启动脚本集中在 `scripts/launchers/`；配置、依赖清单、文档分别存入 `configs/`、`requirements/` 和 `docs/`。模型权重、虚拟环境、LDraw 零件库、用户图片和私人配置由部署环境提供。
+
+已有检出目录升级后，启动命令改用 `scripts/launchers/` 下的对应脚本，依赖安装改用 `requirements/` 下的清单。新部署的主配置写入 `configs/config.local.json`；当该文件缺失时仍会读取原根目录 `config.local.json`，升级可继续使用已有配置。主配置中的项目相对路径仍以仓库根目录为基准。说明书的 `instructions_workbench/config/local.json` 则继续以说明书工程目录为基准。
+
+`scripts/downloads/` 中的历史权重下载工具默认写入仓库的 `models/weights/`，可用 `-WeightsRoot` 指定已有目录。
+
+<details>
+<summary><strong>下载安装与网页使用指南（新用户点击展开）</strong></summary>
+
 **第一次使用，从下面的六步开始。** 先在自己的电脑上跑通“住宅示例”，获得可下载的积木模型，再选择自己的素材类型。本仓库提供源码，需要先在电脑上安装运行环境、启动本地网页。
 
 ## 第一步：下载项目
@@ -226,170 +391,7 @@ uv pip install --python .venv-ui/bin/python -r parametric_web/requirements.txt
 
 </details>
 
-<details>
-<summary><strong>展开功能清单、技术实现、各模块部署与开发说明</strong></summary>
-
-## 1 项目背景
-
-自主设计积木模型需要同时处理物体形状、表面颜色、零件布局和拼搭顺序。本项目通过三维重建、场景理解与参数化生成，将日常获得的视觉素材转换为标准 LDraw 积木表示，使用户能在网页中检查中间结果、调整设计，并导出用于预览和拼搭的文件。
-
-## 2 系统概览
-
-系统按输入、模型处理、积木生成、交互与拼搭四层组织。不同输入经过相应处理后，进入通用网格乐高化或建筑参数化生成路径。阶段 Agent 支持用户在处理中修改候选并选择采用版本。
-
-| 层次 | 处理内容 | 主要产物 |
-| --- | --- | --- |
-| 多源数据输入 | 物体图片、STL/PLY、三维场景、建筑照片 | 前景图、网格、点云或建筑设计参数 |
-| 三维模型处理 | 几何生成、纹理生成、点云重建、场景目标提取、朝向与颜色处理 | 彩色 GLB、规范化 PLY |
-| LEGO 模型生成 | 网格体素化与积木布局，或建筑结构规则铺排 | LDraw MPD/LDR、零件清单 |
-| 交互与拼搭 | 模型预览、候选编辑、说明书、结构分析、AR 和手势控制 | 步骤图、PDF/HTML、分析报告、实时画面 |
-
-单图路线依次完成主体提取、Hunyuan3D-2mini 几何生成、UniTEX 六视图与 LTM 贴图、朝向校正、LEGO 色板映射和 Legolization 构建。建筑路线由视觉 Agent 编写结构参数，再用真实 LDraw 零件搭建。
-
-## 3 功能清单与实现方式
-
-按网页中的用户操作，项目提供 **5 个入口**，以及预览、编辑、版本管理、零件清单、说明书和结构验证等配套能力。下表列出当前代码中的功能；各功能所需环境见第 5 节。
-
-### 3.1 五个入口
-
-| 网页入口 | 能完成什么 | 如何实现 | 主要输出 |
-| --- | --- | --- | --- |
-| 图片 → 3D → LEGO | 从单张主体照片分阶段生成彩色三维模型和积木 | Florence-2 + SAM 2 提取主体，Hunyuan3D-2mini 生成无色网格，UniTEX 生成六视图并贴图，校正朝向及映射积木色后调用 Legolization | 前景 PNG、几何/贴图 GLB、LEGO 输入 PLY、MPD |
-| 3D 文件 → LEGO | 将 STL、无色 PLY、有色 PLY 转为积木 | STL 整理网格；PLY 估计法线并用 Poisson 重建表面，有色 PLY 传递 RGB 并可烘焙贴图；按源单位、上轴和 Stud 宽度体素化与排砖 | Mesh、彩色/贴图模型、阶段记录、MPD |
-| 场景分割 → LEGO | 从三维扫描场景中检索并提取一个目标，再转换积木 | OpenMask3D 生成实例，CLIP 文本特征排序，Scene Explorer 高亮所选实例，提取对应彩色 PLY 后接入三维转换 | 目标预览、实例 PLY、MPD；也支持导入已有目标彩色 PLY |
-| ArUco 预览 | 在摄像头画面中放置积木模型，并用手势旋转 | 读取 LDR/MPD 的真实零件几何，OpenCV ArUco + solvePnP 求姿态，PyRender 叠加；MediaPipe 识别食指方向 | 网页模型预览、实时 AR 视频、朝向/比例控制 |
-| 参数化建筑 | 从建筑参考图生成可调整的积木建筑 | 视觉 API 分析照片并编写 JSON，程序编译比例设计、搭建墙体/门窗/屋顶，用照片与候选渲染比对后导出 | MPD、GLB、BOM CSV、识图/设计/最终参数与审校 JSON |
-
-图片与三维输入的可下载素材见[公开示例](docs/examples/README.md)，场景检索过程见[场景示例](docs/examples/scenes.md)。
-
-### 3.2 配套能力
-
-| 功能 | 用户可执行的操作 | 实现与适用范围 |
-| --- | --- | --- |
-| 三维与积木预览 | 拖动旋转、滚轮缩放、重置视角、下载模型 | 网页使用随仓库提供的 Three.js；MPD 展开依赖完整 LDraw 库。AR 视频由相机运行环境生成 |
-| 分阶段执行与尺寸选择 | 单独执行抠图、几何、六视图、贴图和 LEGO；修改目标 Stud 宽度重新构建 | 图片流程由阶段控制器调度独立 Python 子进程，图片页可调用 Legolization 原生尺寸推荐；不同宽度/模型版本有独立结果 |
-| 阶段图像编辑与 LEGO 操作助手 | 通过自然语言修改输入图、六视图颜色，调用受支持的 LEGO 检查、构建、分析、修复、渲染和导出 | Agent 只调当前阶段开放的工具；六视图使用冻结的原始蒙版保护背景与轮廓，候选经确认后采用 |
-| 三维模型编辑 | 打开彩色模型的编辑对话、检查候选、保存命名版本、继续编辑 | Prox-E / SuperDec 在独立运行环境处理网格；工作台管理临时会话、检查、保存与下游 LEGO 输入选择 |
-| 历史版本与任务管理 | 打开已有成果、加载阶段版本、采用或恢复候选、查看日志、停止支持停止的当前任务 | `ui_current_state.json` 和版本记录保存选择；图片、3D 文件、场景及助手任务各有调度/停止逻辑。建筑失败任务可用原照片记录创建新重试任务 |
-| 成品与零件清单 | 打开 LEGO 详情、查看零件类型/颜色/数量，导出图文清单 PDF | 原生 BOM 读取源 MPD；Three.js 渲染零件缩略图，ReportLab 生成 PDF。建筑页直接提供 BOM CSV |
-| 拼搭说明书 | 生成步骤、翻页查看本步零件、下载 PDF | 说明书工程保留原 STEP/子组件边界并拆分大步骤，无 STEP 时建立分层顺序，LeoCAD 渲染，输出中文 PDF/HTML |
-| 结构验证与修复 | 图片流程中对当前待验证的 LEGO 排砖执行“验证并修复”；查看说明书的最终/逐步分析 | 图片控制器调用 Legolization / HiGHS 验证并尝试修复；3D 文件和场景结果可进入说明书静力分析，其详情页尚未接通同一验证按钮 |
-
-图片、3D 文件和场景页的 LEGO 卡片可进入统一详情页。建筑页当前提供模型预览与文件下载；需要说明书时，可将下载的 MPD 在图片页的“上传 GLB / MPD”入口导入，或使用独立说明书工具。网页打开、数字模型生成、说明书生成和静力分析分别有各自的完成状态。
-
-### 3.3 命令行与底层三维工具
-
-安装三维环境后，核心还提供以下命令行功能。RGB-D、数据集处理与底层体素操作通过 CLI 使用；网页中的五个入口提供前述交互流程。
-
-| 功能 | 命令 | 实现方式 |
-| --- | --- | --- |
-| 网格采样与点云重建 | `mesh-to-pointcloud`、`pointcloud-to-mesh` | Poisson Disk 表面采样，Poisson 或 Ball Pivoting 表面重建 |
-| 几何与体素互转 | `mesh-to-voxel`、`pointcloud-to-voxel`、`voxel-to-mesh` | 网格/点云体素化，Marching Cubes 提取体素表面 |
-| RGB-D 重建 | `rgbd-to-pointcloud`、`rgbd-to-mesh` | 根据图像、深度、内外参反投影，使用 TSDF 融合或点云与 Poisson 重建 |
-| 数据集准备 | `download-redwood`、`prepare-ycb-rgbd` | 获取 Redwood 样例，或注册 YCB HDF5 深度并生成重建清单 |
-| 通用乐高化 | `legoize`、`legalize` | 网格或已有 `occupancy.npz` 经后端生成布局、BOM 和审计产物 |
-| 本地查看 | `preview`、`ui` | Open3D 查看 STL/PLY/NPZ，或启动工作台 |
-
-命令定义位于 [src/legolizer/cli.py](src/legolizer/cli.py)。用三维环境的解释器执行 `python -m legolizer --help` 查看命令总表，执行 `python -m legolizer pointcloud-to-mesh --help` 等查看输入、单位和参数。网页 STL/PLY 流程另使用 `python -m legolizer.processing3d.file_pipeline` 模块入口。
-
-## 4 技术实现与代码组织
-
-目录对应以下八个技术模块。工作台的公共编排和网页状态管理集中在 `workbench/`，已有独立子系统按各自职责保留包结构。
-
-### 4.1 单图三维模型生成
-
-透明底输入经过有效性检查后直接复用，普通背景图用 Florence-2 定位主体、SAM 2 生成候选掩膜。Hunyuan3D-2mini 生成无色网格，UniTEX 分阶段生成六视图并完成 LTM 贴图。几何清理和轮廓检查供用户判断重建质量。
-
-代码位于 [workbench/image_generation/](workbench/image_generation)、[segmentation_lab/](segmentation_lab) 和 [unitex_tools/](unitex_tools)。
-
-### 4.2 三维几何处理与颜色映射
-
-利用主要表面方向、候选旋转、底部支撑和输入视角校正模型姿态并落地。纹理采样为顶点色后，映射到 LDraw 调色板，并通过局部颜色连贯处理减轻碎色。
-
-代码位于 [workbench/geometry/](workbench/geometry) 和 [src/legolizer/processing3d/](src/legolizer/processing3d)。
-
-### 4.3 多源三维数据处理
-
-STL 经网格清理后进入积木转换。PLY 点云估计法线并进行表面重建，彩色输入继续传递颜色。三维场景通过 OpenMask3D 实例分割和 CLIP 文本匹配提取目标，再接入单物体处理流程。
-
-工作台接入代码位于 [workbench/model_inputs/](workbench/model_inputs)，几何与点云算法位于 [src/legolizer/processing3d/](src/legolizer/processing3d)，场景推理入口位于 [segmentation_lab/openmask3d_worker.py](segmentation_lab/openmask3d_worker.py)。
-
-### 4.4 三维模型乐高化
-
-将规范化模型按目标 Stud 尺寸体素化，再交给 Legolization 生成积木布局。工作台保存独立尺寸的结果，可调用原生尺寸推荐、渲染和结构分析。普通构建与后续 Bundle 分别执行。
-
-接入代码位于 [workbench/lego/](workbench/lego) 和 [src/legolizer/integrations/](src/legolizer/integrations)，流水线调度位于 [workbench/pipeline/](workbench/pipeline)。
-
-### 4.5 参数化建筑生成
-
-视觉 Agent 从当前照片提取体块、屋顶、门窗、前廊和材质，编写比例设计。代码将相对尺寸转换为积木网格，校验构件边界并铺排标准零件。照片与积木预览可进入视觉审校，最终以同一组零件位姿导出 MPD、GLB 和 BOM。
-
-代码与配置说明位于 [parametric_web/](parametric_web)。
-
-### 4.6 拼搭说明书与结构稳定性分析
-
-说明书保留已有 STEP 和子组件边界，对大步骤拆分，无 STEP 时建立自下而上的初始顺序。LeoCAD 渲染步骤图，程序统计各步零件并导出 PDF/HTML。结构分析调用 Legolization 的刚体平衡模型与 HiGHS，分别记录求解状态和稳定性结果。
-
-网页接入位于 [workbench/instructions/](workbench/instructions)，规划、渲染和分析位于 [instructions_workbench/](instructions_workbench)。其 `vendor/` 保存固定版本的上游源码与许可。
-
-### 4.7 AR 预览与手势交互
-
-OpenCV 检测 ArUco 标记，并结合标记尺寸和相机参数估计姿态。PyRender 将真实积木几何叠加到相机画面。MediaPipe 跟踪手部关键点，经持续时间与帧数确认后按食指方向旋转显示模型，支持 Orbbec Gemini 2 彩色流。
-
-网页任务位于 [workbench/interaction/](workbench/interaction)，相机、LDraw 几何与交互实现位于 [aruco_lego/](aruco_lego)。
-
-### 4.8 多阶段创作 Agent
-
-根据阶段提供上下文和可用工具，检查模型请求的参数后调度图像编辑或 LEGO 操作。输入图和六视图候选保存到独立分支，六视图编辑使用原始蒙版保护布局与边缘。Prox-E 接入管理三维编辑会话及候选。
-
-代码位于 [workbench/agents/](workbench/agents)，版本与像素保护位于 [workbench/web/](workbench/web)。
-
-### 4.9 网页与后台如何衔接
-
-`scripts/launchers/pipeline_ui.py` 加载工作台服务，Python `ThreadingHTTPServer` 提供网页、JSON 接口和受限产物下载。原工作台由 `Handler` 分发请求，`Controller` 管理当前任务；前端轮询状态，展示中间产物并发起下一阶段。生成任务交给相应模型环境的子进程，网页服务负责参数、日志、结果和版本管理。
-
-建筑功能通过 `parametric_web.server.mount()` 挂到同一工作台，使用 `/api/architecture/` 接口和独立任务目录。浏览器上传图片后，后台执行视觉分析、设计编译、预览审校与模型导出，再向页面发布该任务的下载链接。场景探索则由代理接口连接已配置的 OpenMask3D 服务。
-
-| 代码位置 | 在实现中的职责 |
-| --- | --- |
-| [scripts/launchers/pipeline_ui.py](scripts/launchers/pipeline_ui.py) → [workbench/web/pipeline_ui.py](workbench/web/pipeline_ui.py) | 启动服务、`Handler` 路由、`Controller` 任务状态、图片模式界面 |
-| [workbench/pipeline/stage_console.py](workbench/pipeline/stage_console.py) / [stage_console_worker.py](workbench/pipeline/stage_console_worker.py) | 确定本次选中的阶段输入，执行单阶段操作并记录产物 |
-| [workbench/pipeline/pipeline_2d_to_lego.py](workbench/pipeline/pipeline_2d_to_lego.py) | Hunyuan、UniTEX、校正和 LEGO 的跨环境命令编排 |
-| [workbench/model_inputs/ui_3d_jobs.py](workbench/model_inputs/ui_3d_jobs.py) / [src/legolizer/processing3d/file_pipeline.py](src/legolizer/processing3d/file_pipeline.py) | STL/PLY 的网页任务与实际转换管线 |
-| [workbench/model_inputs/ui_openmask.py](workbench/model_inputs/ui_openmask.py) / [ui_scene_explorer.py](workbench/model_inputs/ui_scene_explorer.py) | 场景实例推理、文本排序、探索服务代理和目标下载 |
-| [parametric_web/vision.py](parametric_web/vision.py) / [photo_plan.py](parametric_web/photo_plan.py) / [builder.py](parametric_web/builder.py) | 照片到设计参数、设计到积木网格、统一导出 MPD/GLB/BOM |
-| [workbench/agents/](workbench/agents) / [workbench/web/ui_revisions.py](workbench/web/ui_revisions.py) | 自然语言工具路由、Prox-E 会话、修改候选及版本采用 |
-| [workbench/instructions/](workbench/instructions) / [instructions_workbench/src/lego_workbench/](instructions_workbench/src/lego_workbench) | BOM 与 PDF 接口、说明书规划/渲染和稳定性分析 |
-| [workbench/interaction/ui_aruco.py](workbench/interaction/ui_aruco.py) / [aruco_lego/](aruco_lego) | 相机任务、LDraw 几何、标记跟踪、视频与手势控制 |
-| [web_assets/](web_assets) / [parametric_web/frontend/](parametric_web/frontend) | 模式切换、模型查看器、详情页、说明书阅读和建筑上传界面 |
-
-### 目录导航
-
-| 目录 | 职责 |
-| --- | --- |
-| `workbench/image_generation/`、`workbench/geometry/` | 单图生成、几何检查与颜色处理 |
-| `workbench/model_inputs/`、`workbench/lego/` | 多源输入接入与积木构建 |
-| `workbench/instructions/`、`workbench/interaction/` | 拼搭产物、结构分析接入与 AR 任务 |
-| `workbench/agents/` | 阶段助手、图像与三维编辑 |
-| `workbench/pipeline/` | 全流程编排、阶段控制与后台 worker |
-| `workbench/web/`、`workbench/common/` | 网页服务、版本状态、配置与历史结果索引 |
-| `src/legolizer/` | 三维输入处理、体素化、CLI 和后端接入 |
-| `parametric_web/`、`aruco_lego/`、`instructions_workbench/` | 建筑、AR 和说明书子系统 |
-| `segmentation_lab/`、`unitex_tools/` | 主体分割及 UniTEX 接入工具 |
-| `experiments/` | Paint3D、原生 Hunyuan Paint、旧预处理等历史试验 |
-| `tests/workbench/`、`tests/` | 工作台回归与三维处理测试 |
-| `scripts/launchers/`、`scripts/downloads/` | 网页、流水线、AR 启动脚本及权重下载工具 |
-| `scripts/` | 部署检查、测试和渲染辅助工具 |
-| `configs/`、`configs/experiments/` | 主配置模板、上游版本锁和历史实验 YAML |
-| `requirements/` | 三维处理与完整回归测试的依赖清单 |
-| `web_assets/`、`docs/` | 网页资源、安装、功能和第三方来源说明 |
-| `.github/workflows/` | GitHub 自动测试工作流 |
-
-根目录保留项目介绍 `README.md`、标准 Python 打包入口 `pyproject.toml` 及 Git 配置。Python 业务代码按模块组织，启动脚本集中在 `scripts/launchers/`；配置、依赖清单、文档分别存入 `configs/`、`requirements/` 和 `docs/`。模型权重、虚拟环境、LDraw 零件库、用户图片和私人配置由部署环境提供。
-
-已有检出目录升级后，启动命令改用 `scripts/launchers/` 下的对应脚本，依赖安装改用 `requirements/` 下的清单。新部署的主配置写入 `configs/config.local.json`；当该文件缺失时仍会读取原根目录 `config.local.json`，升级可继续使用已有配置。主配置中的项目相对路径仍以仓库根目录为基准。说明书的 `instructions_workbench/config/local.json` 则继续以说明书工程目录为基准。
-
-`scripts/downloads/` 中的历史权重下载工具默认写入仓库的 `models/weights/`，可用 `-WeightsRoot` 指定已有目录。
+</details>
 
 ## 5 部署网页与用户操作
 
@@ -547,6 +549,3 @@ python scripts/run_review_tests.py
 - [SAM 2](https://github.com/facebookresearch/sam2) 与 [Florence-2-large-ft](https://huggingface.co/microsoft/Florence-2-large-ft)
 
 详细技术报告按项目背景、系统概览、功能展示和八个实现模块展开，本文保留相同层次并给出对应源码入口。[飞书项目报告](https://my.feishu.cn/wiki/ZGaAwc5seiEvPzkVI6kcAaGXnkc)
-
-
-</details>
