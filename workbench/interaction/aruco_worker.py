@@ -16,6 +16,7 @@ def main() -> None:
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--ldraw-dir', default='')
     parser.add_argument('--studio-colors', default='')
+    parser.add_argument('--easter-ready', type=Path)
     args = parser.parse_args()
     sys.path.insert(0, str(args.ar_root.resolve()))
     from aruco_lego_ar import load_lego_meshes
@@ -31,9 +32,10 @@ def main() -> None:
     for index, mesh in enumerate(meshes):
         mesh.apply_transform(z_to_y)
         # Double-sided surfaces match the AR preview for LDraw BFC variants.
-        mesh.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(
-            baseColorFactor=mesh.visual.vertex_colors[0], metallicFactor=0,
-            roughnessFactor=0.75, doubleSided=True))
+        if args.model.suffix.lower() in {'.ldr', '.mpd'}:
+            mesh.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(
+                baseColorFactor=mesh.visual.vertex_colors[0], metallicFactor=0,
+                roughnessFactor=0.75, doubleSided=True))
         scene.add_geometry(mesh, node_name=f'color_{index}')
     args.output.mkdir(parents=True, exist_ok=True)
     scene.export(args.output / 'preview.glb')
@@ -43,6 +45,12 @@ def main() -> None:
                   triangles=sum(len(mesh.faces) for mesh in meshes), colors=len(meshes),
                   display_size_cm=((upper - lower) * 100).tolist(), preview_up_axis='y')
     (args.output / 'model.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
+    if args.easter_ready:
+        import subprocess
+        command = [sys.executable, __file__, '--ar-root', str(args.ar_root), '--model', str(args.easter_ready),
+                   '--output', str(args.output / 'qishoushi'), '--ldraw-dir', args.ldraw_dir,
+                   '--studio-colors', args.studio_colors]
+        subprocess.run(command, check=True)
     print('PREVIEW READY', flush=True)
 
 

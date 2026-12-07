@@ -12,6 +12,78 @@ from workbench.interaction.ui_aruco import ArucoService, validate_camera_options
 
 
 class ArucoInputTests(unittest.TestCase):
+    def test_return_from_easter_restores_running_marker_model_and_options(self) -> None:
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            models = root / 'aruco_lego/easter_models'
+            models.mkdir(parents=True)
+            for name in ('long', 'qishoushi'):
+                (models / (name + '.glb')).write_bytes(name.encode())
+            normal = root / 'normal.mpd'
+            normal.write_bytes(b'normal')
+            preview = root / 'normal-preview'
+            preview.mkdir()
+            (preview / 'preview.glb').write_bytes(b'preview')
+            (preview / 'model.json').write_text(json.dumps({'source_sha256': hashlib.sha256(b'normal').hexdigest()}))
+            service = ArucoService(root)
+            service.model, service.preview_dir = normal, preview
+            service.options = validate_camera_options({'marker_id': 7, 'marker_size_cm': 8, 'actual_size': True})
+            service.phase = 'running'
+            service.process = Mock()
+            service.process.poll.return_value = None
+            def stop():
+                service.process = None
+            with patch.object(service, 'stop', side_effect=stop), patch.object(service, '_launch') as launch, patch.object(service, '_dependency_args', return_value=[]):
+                service.select_easter()
+                self.assertTrue(service.easter_mode)
+                service.exit_easter()
+                self.assertFalse(service.easter_mode)
+                self.assertEqual(service.model, normal)
+                self.assertEqual(service.preview_dir, preview)
+                command = launch.call_args.args[0]
+                self.assertNotIn('--easter-ready', command)
+                self.assertEqual(command[command.index('--marker-id') + 1], '7')
+                self.assertEqual(command[command.index('--marker-size') + 1], '0.08')
+                self.assertIn('--actual-size', command)
+
+    def test_return_without_previous_model_clears_easter_model(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            service = ArucoService(Path(directory))
+            service.easter_mode = True
+            service.model = Path(directory) / 'long.glb'
+            state = service.exit_easter()
+            self.assertFalse(state['easter_mode'])
+            self.assertEqual(state['model_name'], '')
+            self.assertEqual(state['preview_url'], '')
+
+    def test_easter_prepares_both_models_and_switches_preview_with_camera(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            models = root / 'aruco_lego/easter_models'
+            models.mkdir(parents=True)
+            for name in ('long', 'qishoushi'):
+                (models / (name + '.glb')).write_bytes(name.encode())
+            service = ArucoService(root)
+            with patch.object(service, '_launch') as launch, patch.object(service, '_dependency_args', return_value=[]):
+                service.select_easter()
+                self.assertIn('--easter-ready', launch.call_args.args[0])
+                self.assertTrue(service.easter_mode)
+                for name, folder in [('long', service.preview_dir), ('qishoushi', service.preview_dir / 'qishoushi')]:
+                    folder.mkdir(parents=True, exist_ok=True)
+                    (folder / 'preview.glb').write_bytes(name.encode())
+                    (folder / 'model.json').write_text(json.dumps({'source_sha256': hashlib.sha256(name.encode()).hexdigest()}))
+                service.start({'gestures': False, 'actual_size': True})
+                command = launch.call_args.args[0]
+                self.assertIn('--easter-ready', command)
+                self.assertIn('--gestures', command)
+                self.assertNotIn('--actual-size', command)
+                service.live_dir.mkdir(parents=True)
+                (service.live_dir / 'status.json').write_text(json.dumps({'easter': {'active_model': 'qishoushi'}}))
+                self.assertEqual(service.asset('preview').read_bytes(), b'qishoushi')
+                self.assertEqual(service.status()['model_name'], 'qishoushi.glb')
+                self.assertEqual(service.asset('model'), models / 'qishoushi.glb')
+
     def test_reject_non_finite_and_fractional_camera_options(self) -> None:
         for key, value in [('marker_size_cm', 'nan'), ('fit_width_cm', 'inf'),
                            ('marker_size_cm', 0), ('camera', 0.5), ('marker_id', 50),

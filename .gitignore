@@ -64,6 +64,8 @@ sam2_models/
 *.whl
 *.zip
 *.glb
+!aruco_lego/easter_models/long.glb
+!aruco_lego/easter_models/qishoushi.glb
 *.obj
 *.mpd
 *.npy

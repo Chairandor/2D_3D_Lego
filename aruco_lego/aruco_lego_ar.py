@@ -26,6 +26,7 @@ import pyrender
 from board_scene import BoardScene, board_lighting
 from ldraw_mesh import load_ldraw
 from gesture_control import ModelRotation, SkeletonGestureTracker
+from easter_pose import EasterPose, centered_pose
 from camera_source import open_camera
 
 ARUCO_DICT = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
@@ -154,6 +155,7 @@ def main():
     parser.add_argument('--no-skeleton', action='store_true', help='Track gestures without drawing skeleton lines')
     parser.add_argument('--control-file', type=Path, help='Web UI rotation-reset commands')
     parser.add_argument('--board', action='store_true', help='Read on-board LDraw placements from the control file')
+    parser.add_argument('--easter-ready', type=Path, help='起手式模型，启用捧腹彩蛋')
     args = parser.parse_args()
     if args.marker_size <= 0 or args.fit_width <= 0 or not 0 <= args.marker_id < 50:
         parser.error('marker-size 和 fit-width 必须为正数；marker-id 范围为 0–49。')
@@ -163,6 +165,8 @@ def main():
         parser.error('gesture-speed 必须在 5–180 度/秒之间。')
     if args.board and args.control_file is None:
         parser.error('--board 需要 --control-file。')
+    if args.easter_ready and args.board:
+        parser.error('彩蛋请从 ArUco 页面启动。')
     if args.log_dir:
         args.log_dir.mkdir(parents=True, exist_ok=False)
     started = time.monotonic()
@@ -170,11 +174,15 @@ def main():
                   marker_id=args.marker_id, marker_size_m=args.marker_size,
                   camera=args.camera, camera_source=args.camera_source, camera_api=args.camera_api,
                   camera_opened=False, frames=0, detected_frames=0, rendered_frames=0,
-                  detected_ids=[], current_ids=[], overlay_pixels=0, error=None)
+                  detected_ids=[], current_ids=[], overlay_pixels=0, error=None,
+                  overlay_mode='centered' if args.easter_ready else 'marker')
 
     def save_status() -> None:
         if args.log_dir:
             status['elapsed_seconds'] = round(time.monotonic() - started, 2)
+            if status.get('easter'):
+                with (args.log_dir / 'pose_events.jsonl').open('a', encoding='utf-8') as stream:
+                    stream.write(json.dumps(dict(elapsed_seconds=status['elapsed_seconds'], **status['easter']), ensure_ascii=False) + '\n')
             temporary = args.log_dir / 'status.tmp'
             temporary.write_text(json.dumps(status, ensure_ascii=False, indent=2), encoding='utf-8')
             try:
@@ -183,7 +191,7 @@ def main():
                 pass  # The Windows UI can still be reading the preceding status.
 
     marker_path = Path(__file__).resolve().parent / 'aruco_id0.png'
-    if not marker_path.exists():
+    if not args.easter_ready and not marker_path.exists():
         create_marker(marker_path)
         print(f'Created {marker_path}. Print it and measure the BLACK square width.')
 
@@ -192,6 +200,8 @@ def main():
         fit_width = None if args.actual_size else args.fit_width
         mesh_list = [] if args.board else load_lego_meshes(
             args.model, args.up_axis, fit_width, args.ldraw_dir, args.studio_colors)
+        ready_meshes = load_lego_meshes(str(args.easter_ready), args.up_axis, fit_width,
+                                      args.ldraw_dir, args.studio_colors) if args.easter_ready else None
     except Exception as error:
         status['error'] = str(error)
         save_status()
@@ -258,6 +268,10 @@ def main():
                            ambient_light=[0.35, 0.35, 0.35])
     board = None
     model_node = None
+    easter = EasterPose() if args.easter_ready else None
+    easter_nodes = {}
+    easter_centers = {}
+    easter_sizes = {}
     if args.board:
         board = BoardScene(scene, args.control_file, lambda path: load_lego_meshes(
             path, 'z', None, args.ldraw_dir, args.studio_colors))
@@ -267,6 +281,18 @@ def main():
         for primitive in model.primitives:
             primitive.material.doubleSided = True
         model_node = scene.add(model, pose=np.eye(4))
+        if easter:
+            easter_nodes['long'] = model_node
+            easter_centers['long'] = rotation.center
+            bounds = np.stack([mesh.bounds for mesh in mesh_list])
+            easter_sizes['long'] = bounds[:, 1].max(axis=0) - bounds[:, 0].min(axis=0)
+            ready_model = pyrender.Mesh.from_trimesh(ready_meshes, smooth=False)
+            for primitive in ready_model.primitives:
+                primitive.material.doubleSided = True
+            easter_nodes['qishoushi'] = pyrender.Node(mesh=ready_model, matrix=np.eye(4))
+            bounds = np.stack([mesh.bounds for mesh in ready_meshes])
+            easter_centers['qishoushi'] = (bounds[:, 0].min(axis=0) + bounds[:, 1].max(axis=0)) / 2
+            easter_sizes['qishoushi'] = bounds[:, 1].max(axis=0) - bounds[:, 0].min(axis=0)
 
     camera = pyrender.IntrinsicsCamera(K[0, 0], K[1, 1], K[0, 2], K[1, 2],
                                        znear=0.005, zfar=20.0)
@@ -281,7 +307,7 @@ def main():
     tracker = None
     control_mtime = 0
     try:
-        if args.gestures and rotation:
+        if (args.gestures or easter) and rotation:
             tracker = SkeletonGestureTracker()
             print('CONTINUOUS POINTING READY: hold direction to rotate; release to stop; left=CW, right=CCW, up=back, down=forward', flush=True)
         renderer = pyrender.OffscreenRenderer(viewport_width=width, viewport_height=height)
@@ -310,6 +336,8 @@ def main():
                         command = json.loads(args.control_file.read_text(encoding='utf-8'))
                         if command.get('reset_rotation'):
                             rotation.reset()
+                            if easter:
+                                easter.reset()
                             if tracker:
                                 tracker.recognizer.reset()
                             print('GESTURE ROTATION RESET', flush=True)
@@ -318,6 +346,8 @@ def main():
                         pass
             if rotation:
                 direction = tracker.process(frame, now) if tracker else None
+                if easter:
+                    direction = None
                 if rotation.drive(direction, now):
                     event = dict(direction=direction, elapsed_seconds=round(now - started, 3), **rotation.status())
                     print('GESTURE: ' + json.dumps(event, ensure_ascii=False), flush=True)
@@ -328,8 +358,24 @@ def main():
                 status['gesture'].update(rotation.status())
             if tracker:
                 status['gesture'].update(tracker.info)
-            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-            corners, ids, _ = detector.detectMarkers(gray)
+            if easter and tracker:
+                pose = tracker.pose_result
+                points = np.array([[p.x, p.y, p.z, p.visibility] for p in pose.pose_landmarks.landmark]) if pose.pose_landmarks else None
+                world = np.array([[p.x, p.y, p.z] for p in pose.pose_world_landmarks.landmark]) if pose.pose_world_landmarks else None
+                status['easter'] = easter.update(points, world, now)
+                node = easter_nodes[easter.model]
+                if node is not model_node:
+                    scene.remove_node(model_node)
+                    scene.add_node(node)
+                    model_node = node
+                rotation.drive(None, now)
+                model_transform = easter.transform(easter_centers[easter.model])
+                status['gesture'].update(is_rotating=False, active_direction='',
+                                         rotation_ar=model_transform[:3, :3].round(8).tolist())
+            corners, ids = [], None
+            if not easter:
+                gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+                corners, ids, _ = detector.detectMarkers(gray)
             visible_pixels = 0
             status['marker_tracked'] = False
             status['current_ids'] = list(map(int, ids.flatten())) if ids is not None else []
@@ -357,28 +403,32 @@ def main():
                         board.set_pose(T_marker_to_gl)
                     else:
                         scene.set_pose(model_node, pose=T_marker_to_gl @ model_transform)
-                    if not board or board.nodes:
-                        color_rgb, depth = renderer.render(scene)
-                        visible = depth > 0
-                        visible_pixels = int(visible.sum())
-                        if visible_pixels:
-                            status['rendered_frames'] += 1
-                            if status['rendered_frames'] == 1:
-                                print(f'AR SUCCESS: detected ID {args.marker_id}, overlay={visible_pixels} pixels', flush=True)
-                        color_bgr = cv2.cvtColor(color_rgb, cv2.COLOR_RGB2BGR)
-                        frame[visible] = color_bgr[visible]
                     cv2.drawFrameAxes(frame, K, np.zeros(5), rvec, tvec,
                                      s * 0.6, 2)
 
+            if easter:
+                pose = centered_pose(easter_centers[easter.model], easter_sizes[easter.model], K, width, height)
+                scene.set_pose(model_node, pose=pose @ model_transform)
+                status['overlay_mode'] = 'centered'
+            if easter or (status['marker_tracked'] and (not board or board.nodes)):
+                color_rgb, depth = renderer.render(scene)
+                visible = depth > 0
+                visible_pixels = int(visible.sum())
+                if visible_pixels:
+                    status['rendered_frames'] += 1
+                color_bgr = cv2.cvtColor(color_rgb, cv2.COLOR_RGB2BGR)
+                frame[visible] = color_bgr[visible]
+
             if tracker and not args.no_skeleton:
                 tracker.draw(frame)
-            if tracker:
+            if tracker and not easter:
                 direction = rotation.last_direction or '-'
                 current = tracker.info.get('current_direction') or '-'
                 progress = int(tracker.info.get('hold_progress', 0) * 100)
                 cv2.putText(frame, f'Hands: {tracker.info["hands_detected"]} | Point: {current} {progress}% | Last: {direction}',
                             (15, height - 16), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (40, 200, 250), 2)
-            label = f'ID {args.marker_id}: ' + ('AR OK' if status['marker_tracked'] else 'searching')
+            label = (f'Easter: {easter.model} | tilt {easter.angle:.0f} deg | ready {easter.progress:.0%}' if easter else
+                     f'ID {args.marker_id}: ' + ('AR OK' if status['marker_tracked'] else 'searching'))
             status['overlay_pixels'] = visible_pixels
             cv2.putText(frame, f'ArUco LEGO AR | {label}' + (' | q: quit' if not args.no_window else ''), (15, 27),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.65, (255, 255, 255), 2)

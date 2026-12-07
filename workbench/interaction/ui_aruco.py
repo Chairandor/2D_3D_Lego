@@ -86,6 +86,56 @@ class ArucoService:
         self.studio_colors: str | None = None
         self.board_mode = False
         self.placements: list[dict] = []
+        self.easter_mode = False
+        self.normal_session: dict | None = None
+        self.easter_autostart = False
+
+    def select_easter(self) -> dict:
+        """载入本地捧腹彩蛋的两套模型，准备完成后可启动相机。"""
+        with self.lock:
+            if self.easter_mode:
+                return self.status()
+            if self._busy() and (self.phase != 'running' or self.board_mode):
+                raise RuntimeError('请先停止当前相机任务，再打开彩蛋。')
+            models = self.root / 'aruco_lego' / 'easter_models'
+            long_model, ready_model = models / 'long.glb', models / 'qishoushi.glb'
+            if not long_model.is_file() or not ready_model.is_file():
+                raise ValueError('彩蛋模型缺失，请放入 long.glb 和 qishoushi.glb。')
+            resume = self._busy() and self.phase == 'running'
+            saved = dict(model=self.model, preview_dir=self.preview_dir, live_dir=self.live_dir,
+                         options=dict(self.options), resume=resume)
+            self.stop()
+            output = self.root / 'runs' / 'aruco' / ('easter_' + secrets.token_hex(8))
+            self._launch([str(self.root / 'workbench/interaction/aruco_worker.py'), '--ar-root', str(self.ar_root),
+                          '--model', str(long_model), '--easter-ready', str(ready_model),
+                          '--output', str(output), *self._dependency_args()], 'preparing')
+            self.model, self.preview_dir, self.live_dir = long_model, output, None
+            self.easter_mode, self.board_mode = True, False
+            self.normal_session = saved
+            self.easter_autostart = resume
+            self.message = '正在载入捧腹大笑与起手式……'
+            return self.status()
+
+    def exit_easter(self) -> dict:
+        """结束彩蛋，恢复普通 AR 模型、标记设置及原相机运行状态。"""
+        with self.lock:
+            if not self.easter_mode:
+                return self.status()
+            self.stop()
+            self.process = None
+            saved = self.normal_session or {}
+            self.easter_mode = self.easter_autostart = False
+            self.normal_session = None
+            self.model = saved.get('model')
+            self.preview_dir = saved.get('preview_dir')
+            self.live_dir = saved.get('live_dir')
+            self.options = saved.get('options', validate_camera_options({}))
+            self.logs.clear()
+            self.phase = 'ready' if self.preview_dir else 'idle'
+            self.message = '正常 AR 使用识别码，请载入模型后启动相机'
+            if saved.get('resume') and self.model and self.preview_dir:
+                return self.start(self.options)
+            return self.status()
 
     def _busy(self) -> bool:
         return self.process is not None and self.process.poll() is None
@@ -155,6 +205,12 @@ class ArucoService:
             self.phase = 'stopped' if stopped else ('ready' if code == 0 and phase == 'preparing' else 'stopped' if code == 0 else 'failed')
             self.message = {'ready': '模型已就绪，可以旋转查看或启动 AR', 'stopped': '摄像头已停止，模型仍可查看',
                             'failed': '任务失败，请查看下方提示与日志'}[self.phase]
+            if self.phase == 'ready' and self.easter_mode and self.easter_autostart:
+                self.easter_autostart = False
+                try:
+                    self.start(self.options)
+                except (OSError, ValueError, RuntimeError) as exc:
+                    self.phase, self.message = 'failed', str(exc)
 
     def bootstrap(self) -> dict:
         """返回可用示例与环境状态，不打开相机、不下载文件。"""
@@ -177,6 +233,9 @@ class ArucoService:
                           '--model', str(model), '--output', str(output), *self._dependency_args()], 'preparing')
             self.model, self.preview_dir, self.live_dir = model, output, None
             self.board_mode = False
+            self.easter_mode = False
+            self.normal_session = None
+            self.easter_autostart = False
             self.message = '正在读取零件和颜色，生成模型预览……'
             return self.status()
 
@@ -201,6 +260,9 @@ class ArucoService:
         with self.lock:
             if self._busy():
                 raise RuntimeError('当前已有任务，请先停止。')
+            if self.easter_mode:
+                options['actual_size'] = False
+                options.setdefault('fit_width_cm', 9)
             if self.model is None or self.preview_dir is None or not (self.preview_dir / 'model.json').is_file():
                 raise ValueError('请先选择模型，等待预览加载完成。')
             report = json.loads((self.preview_dir / 'model.json').read_text(encoding='utf-8'))
@@ -209,6 +271,13 @@ class ArucoService:
             live = self.preview_dir / ('live_' + secrets.token_hex(4))
             command = self._camera_command(options, live)
             command += ['--model', str(self.model)]
+            if self.easter_mode:
+                ready = self.root / 'aruco_lego/easter_models/qishoushi.glb'
+                ready_report = self.preview_dir / 'qishoushi/model.json'
+                if not ready_report.is_file() or hashlib.sha256(ready.read_bytes()).hexdigest() != json.loads(ready_report.read_text(encoding='utf-8'))['source_sha256']:
+                    raise ValueError('起手式模型尚未准备完成，请重新载入彩蛋。')
+                options['gestures'] = True
+                command += ['--easter-ready', str(ready)]
             if options['actual_size']:
                 command.append('--actual-size')
             else:
@@ -244,6 +313,7 @@ class ArucoService:
             live = self.root / 'runs' / 'aruco' / ('board_' + secrets.token_hex(8))
             self._launch(self._camera_command(options, live) + ['--board'], 'running')
             self.board_mode = True
+            self.easter_mode = False
             self.placements = []
             self.options, self.live_dir = options, live
             self.message = '正在打开摄像头……'
@@ -308,20 +378,36 @@ class ArucoService:
     def asset(self, kind: str) -> Path | None:
         """仅开放本服务明确选择的模型与本次运行产物。"""
         with self.lock:
+            model, preview = self._display_model()
             paths = {'model': self.model,
-                     'preview': self.preview_dir / 'preview.glb' if self.preview_dir else None,
+                     'easter-reference': self.root / 'aruco_lego/easter_models/qishoushi.png',
+                     'preview': preview / 'preview.glb' if preview else None,
                      'frame': self.live_dir / 'frame.jpg' if self.live_dir else None,
                      'snapshot': self.live_dir / 'first_ar_frame.png' if self.live_dir else None}
             path = paths.get(kind)
+            if kind == 'model':
+                path = model
             return path if path and path.is_file() else None
+
+    def _display_model(self) -> tuple[Path | None, Path | None]:
+        """让网页预览与 AR 进程当前的彩蛋模型一致。"""
+        if self.easter_mode and self.live_dir:
+            try:
+                camera = json.loads((self.live_dir / 'status.json').read_text(encoding='utf-8'))
+                if camera.get('easter', {}).get('active_model') == 'qishoushi':
+                    return self.root / 'aruco_lego/easter_models/qishoushi.glb', self.preview_dir / 'qishoushi'
+            except (OSError, ValueError):
+                pass
+        return self.model, self.preview_dir
 
     def status(self) -> dict:
         """返回任务、识别与渲染的分别计数，页面刷新不会启动新任务。"""
         with self.lock:
             report, camera = {}, {}
+            display_model, display_dir = self._display_model()
             try:
-                if self.preview_dir and (self.preview_dir / 'model.json').is_file():
-                    report = json.loads((self.preview_dir / 'model.json').read_text(encoding='utf-8'))
+                if display_dir and (display_dir / 'model.json').is_file():
+                    report = json.loads((display_dir / 'model.json').read_text(encoding='utf-8'))
                 if self.live_dir and (self.live_dir / 'status.json').is_file():
                     camera = json.loads((self.live_dir / 'status.json').read_text(encoding='utf-8'))
             except (OSError, ValueError):
@@ -330,17 +416,20 @@ class ArucoService:
             message = self.message
             if self.phase == 'running' and camera.get('camera_opened'):
                 name = camera.get('camera_device', {}).get('name', '摄像头')
-                if self.board_mode and camera.get('marker_tracked'):
+                if self.easter_mode:
+                    message = camera.get('easter', {}).get('hint', '模型居中显示，等待姿态')
+                elif self.board_mode and camera.get('marker_tracked'):
                     message = '已识别硬板'
                 else:
                     message = '已识别标记并显示 LEGO' if camera.get('overlay_pixels', 0) else f'{name} 已打开，寻找 ID {self.options["marker_id"]}'
             error = camera.get('error') or ('\n'.join(self.logs)[-1600:] if self.phase == 'failed' else '')
             return dict(phase=self.phase, running=self._busy(), message=message,
-                        model_name=self.model.name if self.model else '', model_path=str(self.model or ''),
-                        preview_url='/api/ar/file?kind=preview&v=' + (report.get('source_sha256', '')) if preview else '',
+                        model_name=display_model.name if display_model else '', model_path=str(display_model or ''),
+                        preview_url='/api/ar/file?kind=preview&v=' + report.get('source_sha256', '') + '_' + self.preview_dir.name if preview else '',
                         model_url='/api/ar/file?kind=model' if self.model else '',
                         frame_available=self.asset('frame') is not None,
                         snapshot_url='/api/ar/file?kind=snapshot' if self.asset('snapshot') else '',
                         report=report, camera=camera, options=self.options, board_mode=self.board_mode,
+                        easter_mode=self.easter_mode,
                         elapsed=round(time.monotonic() - self.started, 1) if self.started else 0,
                         error=error, logs='\n'.join(self.logs))

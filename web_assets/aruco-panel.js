@@ -77,18 +77,41 @@ function renderGesture(camera, gesture) {
 }
 
 function render(data) {
+  const returningToNormal = state.easter_mode && !data.easter_mode;
   state = data;
+  if (returningToNormal) {
+    const options = state.options || {};
+    $('arScaleMode').value = options.actual_size ? 'actual' : 'custom';
+    for (const [id, key] of [['arMarkerId', 'marker_id'], ['arMarkerSize', 'marker_size_cm'], ['arFitWidth', 'fit_width_cm'], ['arGestureSpeed', 'gesture_speed'], ['arCameraSource', 'camera_source']]) {
+      if (options[key] !== undefined) $(id).value = options[key];
+    }
+    $('arGestures').checked = options.gestures !== false;
+    $('arSkeleton').checked = options.show_skeleton !== false;
+  }
   window.arucoState = state;
   const camera = state.camera || {};
   const gesture = camera.gesture || {};
+  $('arEaster').disabled = state.running && (state.phase !== 'running' || state.board_mode);
+  $('arEaster').hidden = window.uiMode !== 'ar';
+  for (const id of ['arMarkerId', 'arMarkerSize', 'arScaleMode']) $(id).closest('.ar-fields > div').hidden = !!state.easter_mode;
+  $('arEasterInstructions').hidden = !state.easter_mode;
+  $('arPointingInstructions').hidden = !!state.easter_mode;
+  $('arEasterState').textContent = camera.easter?.hint || '模型就绪后点击「启动摄像头 AR」';
+  $('arEasterReset').disabled = !state.running || state.phase !== 'running';
+  $('arGestures').closest('label').hidden = !!state.easter_mode;
+  $('arGestureSpeed').hidden = !!state.easter_mode;
+  $('arResetRotation').hidden = !!state.easter_mode;
+  if (state.easter_mode) $('arScaleMode').value = 'custom';
+  document.querySelector('label[for="arGestureSpeed"]').hidden = !!state.easter_mode;
   $('arBadge').textContent = state.message || '就绪';
   if (window.uiMode === 'ar') $('badge').textContent = 'AR · ' + (state.message || '就绪');
   $('arModelName').textContent = state.model_name || '尚未选择模型';
   $('arSourcePath').textContent = state.model_path || '';
   $('arLog').textContent = state.logs || '等待任务……';
   $('arCameraLabel').textContent = !state.running ? '尚未启动' : !camera.camera_opened ? '连接中'
-    : camera.marker_tracked ? '已识别标记' : '寻找标记';
+    : state.easter_mode ? '动作跟随中' : camera.marker_tracked ? '已识别标记' : '寻找标记';
   for (const id of ['arChoose', 'arLoadExample', 'arExamples', 'arCameraSource', 'arMarkerId', 'arMarkerSize', 'arScaleMode', 'arGestures', 'arSkeleton', 'arGestureSpeed']) $(id).disabled = state.running;
+  if (state.easter_mode) $('arScaleMode').disabled = true;
   updateScaleFields();
   $('arStart').disabled = state.running || !state.preview_url;
   $('arStop').disabled = !state.running;
@@ -107,7 +130,7 @@ function render(data) {
     $('arVideo').hidden = true;
     $('arVideo').removeAttribute('src');
     $('arVideoPlaceholder').hidden = false;
-    $('arVideoPlaceholder').textContent = state.running ? '正在连接相机……' : '启动摄像头后，将打印码完整放在画面内';
+    $('arVideoPlaceholder').textContent = state.running ? '正在连接相机……' : state.easter_mode ? '启动摄像头后，模型显示在画面中央' : '启动摄像头后，将打印码完整放在画面内';
   } else if (!imageTimer && window.uiMode === 'ar') updateImage();
 }
 
@@ -165,6 +188,12 @@ $('arStart').onclick = () => {
 };
 $('arStop').onclick = () => act('/api/ar/stop', {});
 $('arResetRotation').onclick = () => act('/api/ar/reset-rotation', {});
+$('arEaster').onclick = () => {
+  if (state.easter_mode) $('arEasterInstructions').scrollIntoView({behavior: 'smooth', block: 'center'});
+  else act('/api/ar/easter', {});
+};
+$('arEasterReset').onclick = () => act('/api/ar/reset-rotation', {});
+$('arEasterExit').onclick = () => act('/api/ar/easter/exit', {});
 $('arResetView').onclick = () => mountPreview(previewUrl, true);
 const videoCard = $('arVideoCard');
 const videoDialog = $('arVideoDialog');
@@ -189,7 +218,7 @@ videoDialog.addEventListener('close', () => {
   enlarge.focus({preventScroll: true});
 });
 $('modeArButton').onclick = () => window.setPipelineMode?.('ar');
-window.addEventListener('pipeline-mode-change', () => { if (window.uiMode === 'ar') refresh(); });
+window.addEventListener('pipeline-mode-change', () => { $('arEaster').hidden = window.uiMode !== 'ar'; if (window.uiMode === 'ar') refresh(); });
 window.addEventListener('beforeunload', () => { disposed = true; clearTimeout(timer); clearTimeout(imageTimer); });
 $('arVideo').onload = () => { $('arVideo').dataset.frameLoaded = '1'; };
 

@@ -9,10 +9,12 @@
 .ar-video-dialog{width:min(96vw,1500px);height:min(93dvh,1000px);max-width:none;max-height:none;padding:0;border:1px solid var(--line);border-radius:13px;background:#20231f}
 .ar-video-dialog::backdrop{background:#182019d9}.ar-video-dialog .ar-card{display:flex;height:100%;flex-direction:column;border:0;border-radius:0;background:#20231f}
 .ar-video-dialog .ar-viewport{flex:1;min-height:0;height:auto}.ar-video-dialog .ar-placeholder{color:#f1efe7}
+.ar-gesture-settings label[hidden],.ar-gesture-settings input[hidden]{display:none}
+.ar-easter-fab{position:fixed;right:22px;bottom:22px;z-index:22;border-radius:999px;padding:15px 24px;background:var(--yellow);box-shadow:0 7px 24px #362a2433;font-weight:750}.ar-easter-fab[hidden]{display:none}.ar-fields>div[hidden]{display:none}
 </style>
 <div id="arucoWorkflow" class="grid" hidden>
   <section class="panel">
-    <h2>LDraw 模型与 AR 设置</h2>
+    <h2>模型与 AR 设置</h2>
     <label for="arExamples">示例模型</label>
     <div class="fileline"><select id="arExamples" aria-label="示例模型"></select><button id="arLoadExample" type="button">载入示例</button></div>
     <label>自己的乐高模型</label>
@@ -41,7 +43,7 @@
     <button id="arResetRotation" type="button" disabled>恢复模型朝向</button>
   </section>
   <section class="panel">
-    <div class="ar-state-row"><h2>ArUco 乐高预览</h2><span id="arBadge" class="badge" role="status">就绪</span></div>
+    <div class="ar-state-row"><h2>ArUco 预览</h2><span id="arBadge" class="badge" role="status">就绪</span></div>
     <div id="arNotice" class="notices" aria-live="polite"></div>
     <div class="ar-views">
       <div class="ar-card"><div class="ar-card-heading"><span>模型预览</span><button id="arResetView" type="button">重置视角</button></div><div id="arModelView" class="ar-viewport"><div class="ar-placeholder">载入示例，或选择自己的 LDraw 文件</div></div><div class="ar-card-footer">拖动旋转 · 滚轮缩放</div></div>
@@ -49,6 +51,14 @@
     </div>
     <dialog id="arVideoDialog" class="ar-video-dialog" aria-label="放大的实时 AR 画面"></dialog>
     <div class="ar-gesture-status">
+      <div id="arEasterInstructions" hidden>
+        <h3>捧腹大笑</h3>
+        <details><summary>起手式示意</summary><img src="/api/ar/file?kind=easter-reference" alt="双腿分开，一手向前抬起、另一手收在腹前" style="display:block;width:180px;max-width:100%;border-radius:10px" loading="lazy"></details>
+        <p id="arEasterState" role="status" class="hint"></p>
+        <button id="arEasterReset" type="button">再来一次</button>
+        <button id="arEasterExit" type="button">返回正常 AR</button>
+      </div>
+      <div id="arPointingInstructions">
       <div class="ar-gesture-header"><h3>食指控制</h3><span id="arGestureState" class="hint" role="status">等待相机</span></div>
       <ul class="ar-directions" aria-label="食指方向和模型动作">
         <li class="ar-direction" data-direction="left" aria-label="向左指，顺时针"><b aria-hidden="true">←</b><span>顺时针</span></li>
@@ -57,8 +67,10 @@
         <li class="ar-direction" data-direction="down" aria-label="向下指，向前翻滚"><b aria-hidden="true">↓</b><span>向前翻滚</span></li>
       </ul>
       <p class="hint">伸出食指，收起其余三指。保持指向约 0.35 秒开始旋转，收指即停。</p>
+      </div>
     </div>
     <div class="ar-downloads"><a id="arDownloadModel" hidden>下载原模型</a><a id="arDownloadPreview" hidden>下载预览 GLB</a><a id="arSnapshot" target="_blank" rel="noopener" hidden>查看首张成功画面</a></div>
     <details><summary class="hint">查看运行日志</summary><pre id="arLog" class="log three-log">等待任务……</pre><div id="arSourcePath" class="ar-path"></div></details>
   </section>
 </div>
+<button id="arEaster" class="ar-easter-fab" type="button" hidden>彩蛋</button>

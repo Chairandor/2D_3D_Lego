@@ -2326,6 +2326,10 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_json(ARUCO.upload(str(data.get('name', '')), raw))
                 elif self.path == '/api/ar/select':
                     self.send_json(ARUCO.select(str(data.get('path', ''))))
+                elif self.path == '/api/ar/easter':
+                    self.send_json(ARUCO.select_easter())
+                elif self.path == '/api/ar/easter/exit':
+                    self.send_json(ARUCO.exit_easter())
                 elif self.path == '/api/ar/start':
                     self.send_json(ARUCO.start(data))
                 elif self.path == '/api/ar/board/start':
@@ -2614,8 +2618,10 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_error(HTTPStatus.NOT_FOUND)
                     return
                 body = path.read_bytes()
-                content_type = {'preview': 'model/gltf-binary', 'model': 'text/plain; charset=utf-8',
-                                'frame': 'image/jpeg', 'snapshot': 'image/png'}[kind]
+                content_type = {'preview': 'model/gltf-binary',
+                                'model': 'model/gltf-binary' if path.suffix.lower() == '.glb' else 'text/plain; charset=utf-8',
+                                'frame': 'image/jpeg', 'snapshot': 'image/png',
+                                'easter-reference': 'image/png'}[kind]
                 self.send_response(200)
                 self.send_header('Content-Type', content_type)
                 self.send_header('Content-Length', str(len(body)))
