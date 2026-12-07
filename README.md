@@ -1,8 +1,233 @@
 # 2D_3D_Lego
 
-面向个性化 LEGO 创作与拼搭的三维视觉系统，支持从物体照片、三维网格、点云、场景扫描和建筑参考图生成数字积木模型，并提供模型编辑、拼搭说明书、结构分析和 AR 预览。
+将照片、三维模型或场景中的物体制作成数字 LEGO 模型，并在网页中预览、下载 MPD 和查看拼搭产物。
 
-[公开示例](docs/examples/README.md) · [场景分割示例](docs/examples/scenes.md) · [Linux 部署](docs/SETUP_LINUX.md) · [Windows 部署](docs/SETUP.md)
+**第一次使用，从下面的六步开始。** 先在自己的电脑上跑通“住宅示例”，获得可下载的积木模型，再选择自己的素材类型。本仓库提供源码，需要先在电脑上安装运行环境、启动本地网页。
+
+## 第一步：下载项目
+
+1. 点击本页上方绿色 **Code** 按钮，选择 **Download ZIP**。
+2. 下载后右键 ZIP，选择“全部解压”。将解压后的文件夹放到固定位置，例如 `C:\Lego\2D_3D_Lego-main`。
+3. 打开这个文件夹，确认里面直接有 `README.md`、`pyproject.toml`、`scripts` 和 `parametric_web`。
+
+以下先按 **Windows PowerShell** 说明。打开开始菜单，搜索并打开“PowerShell”；也可在项目文件夹的资源管理器地址栏输入 `powershell` 后回车。标为 `powershell` 的命令框可整块复制执行；等待命令结束后再执行下一块。文件夹结构、网页地址和 `.env` 内容按其所在步骤查看或填写。
+
+## 第二步：安装运行环境
+
+先安装 uv，它会负责下载指定 Python 并安装依赖。在 PowerShell 执行官方安装命令。[uv 安装说明](https://docs.astral.sh/uv/getting-started/installation/)
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+安装完成后，**关闭 PowerShell，再重新打开**。检查是否安装成功。
+
+```powershell
+uv --version
+```
+
+看到版本号后，进入第一步解压的项目文件夹。下面的路径要替换成你自己的实际位置。
+
+```powershell
+cd "C:\Lego\2D_3D_Lego-main"
+Test-Path .\pyproject.toml
+```
+
+最后一行应输出 `True`。接着执行下面两条命令，建立网页环境并安装依赖。首次执行会下载 Python 和依赖，请保持联网，等待安装完成。
+
+```powershell
+uv venv --python 3.11 .venv-ui
+uv pip install --python .venv-ui/Scripts/python.exe -r parametric_web/requirements.txt
+```
+
+完成后，项目内会出现 `.venv-ui` 文件夹。这个环境可以运行网页和建筑积木生成；其他输入路线所需的额外环境在下文单独说明。
+
+## 第三步：安装 LDraw 积木零件库
+
+1. 打开 [LDraw 官方下载页](https://library.ldraw.org/updates)。
+2. 点击 **Complete LDraw.org Library Zip archive (complete.zip)**，下载完整零件库并解压。
+3. 在项目内新建 `LDrawLibrary` 文件夹，将解压后包含 `LDConfig.ldr`、`parts`、`p` 的那一层放进 `LDrawLibrary/ldraw`。
+
+最终文件夹应如下排列。
+
+```text
+2D_3D_Lego-main/
+├── README.md
+├── .venv-ui/
+├── scripts/
+├── parametric_web/
+└── LDrawLibrary/
+    └── ldraw/
+        ├── LDConfig.ldr
+        ├── parts/
+        └── p/
+```
+
+回到刚才的 PowerShell，执行检查。
+
+```powershell
+Test-Path .\LDrawLibrary\ldraw\LDConfig.ldr
+Test-Path .\LDrawLibrary\ldraw\parts
+Test-Path .\LDrawLibrary\ldraw\p
+```
+
+三行都输出 `True` 后继续。若出现 `False`，检查是否多放了一层 `ldraw/ldraw`，或只下载了增量更新包。
+
+## 第四步：启动网页
+
+在项目文件夹的 PowerShell 中执行。
+
+```powershell
+.\.venv-ui\Scripts\python.exe .\scripts\launchers\pipeline_ui.py --no-browser --port 7865
+```
+
+看到 `Pipeline UI: http://127.0.0.1:7865` 后，保持这个终端打开。打开 Chrome 或 Edge，在地址栏输入下面的地址并回车。
+
+```text
+http://127.0.0.1:7865/
+```
+
+网页顶部应有五个标签，“图片 → 3D → LEGO”“3D 文件 → LEGO”“场景分割 → LEGO”“ArUco 预览”和“参数化建筑”。
+
+## 第五步：先生成一个积木示例
+
+1. 点击顶部 **参数化建筑**。
+2. 点击 **住宅示例**，等待页面显示生成完成和积木数量。
+3. 在右侧模型上拖动旋转、滚轮缩放，检查房屋外形。
+4. 点击 **下载 MPD**，将 `model.mpd` 保存到电脑。MPD 记录每块积木的型号、颜色、位置和方向。
+5. 如需在积木设计软件中查看，可在 [BrickLink Studio](https://www.bricklink.com/v3/studio/download.page) 中通过 **File → Open** 打开下载的 MPD。网页本身也可以预览。
+
+这个示例使用项目自带参数，普通 CPU 配合上述环境和零件库即可生成真实积木模型。做到这里，就已经跑通了网页、零件库、模型生成、预览和下载。可再点击“图书馆示例”体验另一种建筑。
+
+## 第六步：选择自己的素材并生成 LEGO
+
+| 你手上有什么 | 使用哪个网页标签 | 还需要准备什么 |
+| --- | --- | --- |
+| 一张建筑照片 | **参数化建筑** | 视觉 API 的地址、模型名和密钥；按下面 A 操作 |
+| STL、无色 PLY 或彩色 PLY | **3D 文件 → LEGO** | 三维处理环境和 Legolization；按下面 B 安装 |
+| 普通物体照片，例如玩具或摆件 | **图片 → 3D → LEGO** | Hunyuan、UniTEX、分割和积木后端的模型环境；按下面 C 配置 |
+| 已有 MPD/LDR，想看 AR | **ArUco 预览** | 相机与 AR 环境；按 [AR 操作](#56-ar-预览与手势)配置 |
+| 三维场景扫描，想提取其中物体 | **场景分割 → LEGO** | OpenMask3D 服务和场景数据；按 [场景部署](docs/OPENMASK3D.md)配置 |
+
+### A．用自己的建筑照片
+
+准备一张主体清晰的建筑 JPG、PNG 或 WebP。文件最大 8 MiB，分辨率不超过 2400 万像素。
+
+**1．创建 API 配置文件。** 在项目文件夹的 PowerShell 执行以下命令。首次配置时复制，已经填写过则直接编辑原文件。
+
+```powershell
+Copy-Item .\parametric_web\.env.example .\parametric_web\.env
+notepad .\parametric_web\.env
+```
+
+**2．填写自己的服务信息并保存。** `.env` 是文本配置文件，可以用记事本编辑。下面以现有模板中的百炼兼容接口为例，密钥需要你在相应服务商申请。百炼用户可按官方说明登录账号、进入北京地域的 API Key 页面并创建密钥。[获取百炼 API Key](https://help.aliyun.com/zh/model-studio/get-api-key)
+
+```dotenv
+PARAMETRIC_VISION_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+PARAMETRIC_VISION_MODEL=qwen3.8-flash
+PARAMETRIC_VISION_API_KEY=替换成你自己的密钥
+PARAMETRIC_VISION_TIMEOUT=150
+PARAMETRIC_VISION_ENABLE_THINKING=false
+```
+
+地址、模型和密钥需要属于同一个兼容服务。提交后照片及模型审校预览会发送到你配置的端点。其他服务的填写方式见 [建筑 API 配置](parametric_web/README.md)。
+
+**3．回到浏览器生成。** 刷新网页，打开“参数化建筑”，点击 **上传图片** 选择照片，再点击 **从照片生成**。
+
+**4．查看并下载。** 等待识图、编写参数、预览审校和搭建完成。核对页面显示的照片文件名及模型外形，点击 **下载 MPD**。也能下载 GLB、参数 JSON 和零件清单 CSV。若显示“预览仍有差异”，先查看审校意见；失败时按页面错误检查 API 配置，或点击“重试这张照片”。
+
+### B．将 STL / PLY 文件变成 LEGO
+
+此路线在第五步的基础上，另外安装三维处理环境和积木后端。下面命令适用于 Windows PowerShell，均在项目文件夹执行。
+
+**1．安装 Git。** 从 [Git 官方安装页](https://git-scm.com/install/windows)安装，完成后重新打开 PowerShell，进入项目文件夹，执行 `git --version` 确认能显示版本号。
+
+**2．安装三维处理环境。**
+
+```powershell
+uv venv --python 3.11 .venv-3d
+uv pip install --python .venv-3d/Scripts/python.exe -e .
+```
+
+**3．下载并安装锁定版本的积木后端。** 下面会在项目内建立独立的 `legolization` 环境。
+
+```powershell
+git clone https://github.com/hbmartin/legolization.git legolization
+git -C legolization checkout --detach 18072b316a05565da33b791c865cae1d09db0366
+uv sync --project legolization --locked
+.\legolization\.venv\Scripts\legolization.exe --help
+```
+
+最后一条命令应显示积木后端的帮助和子命令列表。
+
+**4．告诉网页使用哪个三维环境。** 先在原网页服务的终端按 `Ctrl+C` 停止服务，再在项目目录执行以下命令。这些变量作用于当前 PowerShell 窗口。
+
+```powershell
+$env:LEGOLIZER_ROOT = (Get-Location).Path
+$env:PROCESSING3D_PYTHON = (Resolve-Path .\.venv-3d\Scripts\python.exe).Path
+.\.venv-ui\Scripts\python.exe .\scripts\launchers\pipeline_ui.py --no-browser --port 7865
+```
+
+需要长期保存这些路径时，可按 [三维环境配置](docs/SETUP_3D_AR.md)写入 `configs/config.local.json`。后端安装遇到依赖或颜色库问题时，按 [Legolization 与零件库安装](docs/SETUP.md#legolization)检查。
+
+**5．在网页操作。**
+
+1. 点击 **3D 文件 → LEGO**，先选择 STL、无色 PLY 或有色 PLY 路径，再点击 **上传文件**。
+2. 首次可选择项目内 `docs/examples/assets/bunny.stl`。这是一份随项目提供的 STL 示例。
+3. 展开“源文件与重建设置”，核对源单位和上轴。Bunny 示例采用 `1 源单位 = 1000 毫米`、`+Y`；自己的文件应按建模时的单位填写。
+4. 点击 **整理 Mesh**，等待处理完成。彩色 PLY 路线还可执行 **生成贴图**。
+5. 把 LEGO 宽度先设为 **12 studs**，点击 **转换 LEGO**，等待积木结果。之后可以提高尺寸重新生成。
+6. 在右侧预览模型，通过 **下载阶段产物** 下载 MPD；点击 **拼搭指南与稳定性分析** 进入对应工具。说明书另需配置 LeoCAD 和说明书环境。
+
+### C．将普通物体照片变成 LEGO
+
+这条路线还需要 Hunyuan3D-2mini、UniTEX、Florence/SAM 和独立积木后端，完整生成需要匹配的 GPU 环境。先按系统完成 [Windows 安装](docs/SETUP.md) 或 [Linux GPU 部署](docs/SETUP_LINUX.md)，再回到网页执行以下操作。
+
+1. 点击 **图片 → 3D → LEGO**，再点击 **上传图片** 选择物体照片。
+2. 依次点击 **抠图 → 生成无色模型 → 生成六视图 → 贴图**。每次等待该阶段结束，在右侧检查结果后继续。
+3. 在 **LEGO 输入模型** 中选择要采用的彩色模型，设置 LEGO 宽度，例如先用 `16` 或 `24` Stud，再点击 **生成 LEGO**。
+4. 等待积木模型出现，点击卡片上的下载入口保存 MPD。点击模型名称可打开成品详情、零件统计、说明书或适用的验证工具。
+5. 中间结果有偏差时，可加载历史版本或使用已配置的阶段助手修改候选，再确认采用后继续。
+
+## 下次怎么打开、怎么停止、文件在哪里
+
+- **再次使用**。在项目文件夹打开 PowerShell，执行第四步的启动命令即可。首次安装完成的环境和零件库可以继续使用；STL/PLY 用户还需保留 B 中的环境设置或本机配置。
+- **停止服务**。在运行网页服务的 PowerShell 窗口按 `Ctrl+C`。重新启动后再刷新网页。
+- **结果文件**。浏览器点击下载时保存到浏览器的下载目录；建筑任务的原始产物位于项目 `.runtime/architecture-jobs/`，图片与三维处理结果通常在 `runs/` 中。
+- **端口占用**。将启动命令的 `--port 7865` 改为 `--port 7866`，浏览器对应打开 `http://127.0.0.1:7866/`。
+- **找不到 uv**。安装后关闭并重开 PowerShell，先确认 `uv --version` 能显示版本。
+- **打不开 localhost**。检查服务终端是否仍运行、浏览器端口是否与启动命令一致。
+- **网页有按钮但生成报错**。点击该模式的日志，根据所选路线检查额外环境；第四步建立的 `.venv-ui` 用于网页控制和建筑生成，其他路线使用对应模型环境。
+
+如果由队友在服务器上部署，先索取服务器登录地址。在自己电脑运行下列转发命令并保持终端打开，把账号和服务器地址换成实际值，然后访问 `http://127.0.0.1:17865/`。
+
+```sh
+ssh -N -L 17865:127.0.0.1:7865 your-user@your-server
+```
+
+<details>
+<summary><strong>Linux / macOS 的网页启动步骤</strong></summary>
+
+同样先下载并解压项目，在终端进入项目目录，然后安装 uv、建立环境。
+
+```sh
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+重新打开终端，回到项目目录后执行。
+
+```sh
+uv venv --python 3.11 .venv-ui
+uv pip install --python .venv-ui/bin/python -r parametric_web/requirements.txt
+.venv-ui/bin/python scripts/launchers/pipeline_ui.py --no-browser --port 7865
+```
+
+按第三步放置 LDraw 库后，即可打开 `http://127.0.0.1:7865/` 使用建筑示例。建筑 API 配置复制命令为 `cp parametric_web/.env.example parametric_web/.env`，可用文本编辑器填写。完整图片生成的 GPU 路线按 [Linux 部署](docs/SETUP_LINUX.md)准备。
+
+</details>
+
+<details>
+<summary><strong>展开功能清单、技术实现、各模块部署与开发说明</strong></summary>
 
 ## 1 项目背景
 
@@ -322,3 +547,6 @@ python scripts/run_review_tests.py
 - [SAM 2](https://github.com/facebookresearch/sam2) 与 [Florence-2-large-ft](https://huggingface.co/microsoft/Florence-2-large-ft)
 
 详细技术报告按项目背景、系统概览、功能展示和八个实现模块展开，本文保留相同层次并给出对应源码入口。[飞书项目报告](https://my.feishu.cn/wiki/ZGaAwc5seiEvPzkVI6kcAaGXnkc)
+
+
+</details>
