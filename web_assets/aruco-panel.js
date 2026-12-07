@@ -105,7 +105,6 @@ function render(data) {
   $('arResetRotation').hidden = !!state.easter_mode;
   if (state.easter_mode) $('arScaleMode').value = 'custom';
   document.querySelector('label[for="arGestureSpeed"]').hidden = !!state.easter_mode;
-  $('arBadge').textContent = state.message || '就绪';
   if (window.uiMode === 'ar') $('badge').textContent = 'AR · ' + (state.message || '就绪');
   $('arModelName').textContent = state.model_name || '尚未选择模型';
   $('arSourcePath').textContent = state.model_path || '';
