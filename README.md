@@ -21,19 +21,51 @@
 
 单图路线依次完成主体提取、Hunyuan3D-2mini 几何生成、UniTEX 六视图与 LTM 贴图、朝向校正、LEGO 色板映射和 Legolization 构建。建筑路线由视觉 Agent 编写结构参数，再用真实 LDraw 零件搭建。
 
-## 3 功能与示例
+## 3 功能清单与实现方式
 
-网页顶部提供五种入口，生成的积木模型共用成品详情、零件清单和拼搭指南。
+按网页中的用户操作，项目提供 **5 个入口**，以及预览、编辑、版本管理、零件清单、说明书和结构验证等配套能力。下表列出当前代码中的功能；各功能所需环境见第 5 节。
 
-| 网页入口 | 用户操作与输出 | 示例或说明 |
+### 3.1 五个入口
+
+| 网页入口 | 能完成什么 | 如何实现 | 主要输出 |
+| --- | --- | --- | --- |
+| 图片 → 3D → LEGO | 从单张主体照片分阶段生成彩色三维模型和积木 | Florence-2 + SAM 2 提取主体，Hunyuan3D-2mini 生成无色网格，UniTEX 生成六视图并贴图，校正朝向及映射积木色后调用 Legolization | 前景 PNG、几何/贴图 GLB、LEGO 输入 PLY、MPD |
+| 3D 文件 → LEGO | 将 STL、无色 PLY、有色 PLY 转为积木 | STL 整理网格；PLY 估计法线并用 Poisson 重建表面，有色 PLY 传递 RGB 并可烘焙贴图；按源单位、上轴和 Stud 宽度体素化与排砖 | Mesh、彩色/贴图模型、阶段记录、MPD |
+| 场景分割 → LEGO | 从三维扫描场景中检索并提取一个目标，再转换积木 | OpenMask3D 生成实例，CLIP 文本特征排序，Scene Explorer 高亮所选实例，提取对应彩色 PLY 后接入三维转换 | 目标预览、实例 PLY、MPD；也支持导入已有目标彩色 PLY |
+| ArUco 预览 | 在摄像头画面中放置积木模型，并用手势旋转 | 读取 LDR/MPD 的真实零件几何，OpenCV ArUco + solvePnP 求姿态，PyRender 叠加；MediaPipe 识别食指方向 | 网页模型预览、实时 AR 视频、朝向/比例控制 |
+| 参数化建筑 | 从建筑参考图生成可调整的积木建筑 | 视觉 API 分析照片并编写 JSON，程序编译比例设计、搭建墙体/门窗/屋顶，用照片与候选渲染比对后导出 | MPD、GLB、BOM CSV、识图/设计/最终参数与审校 JSON |
+
+图片与三维输入的可下载素材见[公开示例](docs/examples/README.md)，场景检索过程见[场景示例](docs/examples/scenes.md)。
+
+### 3.2 配套能力
+
+| 功能 | 用户可执行的操作 | 实现与适用范围 |
 | --- | --- | --- |
-| 图片建模 | 上传物体照片，逐阶段检查前景、几何和六视图，生成彩色模型及 MPD | [图片流水线](PIPELINE_HUNYUAN_UNITEX.md) |
-| 3D 文件 | 上传 STL 或 PLY，清理网格或重建点云表面，再转换积木 | [输入与结果示例](docs/examples/README.md) |
-| 场景分割 | 在扫描场景中用文本查找目标，预览实例后将彩色点云转为积木 | [场景示例](docs/examples/scenes.md) |
-| ArUco 预览 | 选择 LDR/MPD，用相机识别标记并叠加模型，以食指方向控制旋转 | [AR 与手势](aruco_lego/README.md) |
-| 参数化建筑 | 上传建筑参考图，调用视觉 API 生成设计参数，预览并下载 MPD、GLB 和 BOM | [建筑生成配置](parametric_web/README.md) |
+| 三维与积木预览 | 拖动旋转、滚轮缩放、重置视角、下载模型 | 网页使用随仓库提供的 Three.js；MPD 展开依赖完整 LDraw 库。AR 视频由相机运行环境生成 |
+| 分阶段执行与尺寸选择 | 单独执行抠图、几何、六视图、贴图和 LEGO；修改目标 Stud 宽度重新构建 | 图片流程由阶段控制器调度独立 Python 子进程，图片页可调用 Legolization 原生尺寸推荐；不同宽度/模型版本有独立结果 |
+| 阶段图像编辑与 LEGO 操作助手 | 通过自然语言修改输入图、六视图颜色，调用受支持的 LEGO 检查、构建、分析、修复、渲染和导出 | Agent 只调当前阶段开放的工具；六视图使用冻结的原始蒙版保护背景与轮廓，候选经确认后采用 |
+| 三维模型编辑 | 打开彩色模型的编辑对话、检查候选、保存命名版本、继续编辑 | Prox-E / SuperDec 在独立运行环境处理网格；工作台管理临时会话、检查、保存与下游 LEGO 输入选择 |
+| 历史版本与任务管理 | 打开已有成果、加载阶段版本、采用或恢复候选、查看日志、停止支持停止的当前任务 | `ui_current_state.json` 和版本记录保存选择；图片、3D 文件、场景及助手任务各有调度/停止逻辑。建筑失败任务可用原照片记录创建新重试任务 |
+| 成品与零件清单 | 打开 LEGO 详情、查看零件类型/颜色/数量，导出图文清单 PDF | 原生 BOM 读取源 MPD；Three.js 渲染零件缩略图，ReportLab 生成 PDF。建筑页直接提供 BOM CSV |
+| 拼搭说明书 | 生成步骤、翻页查看本步零件、下载 PDF | 说明书工程保留原 STEP/子组件边界并拆分大步骤，无 STEP 时建立分层顺序，LeoCAD 渲染，输出中文 PDF/HTML |
+| 结构验证与修复 | 图片流程中对当前待验证的 LEGO 排砖执行“验证并修复”；查看说明书的最终/逐步分析 | 图片控制器调用 Legolization / HiGHS 验证并尝试修复；3D 文件和场景结果可进入说明书静力分析，其详情页尚未接通同一验证按钮 |
 
-模型卡片可打开成品详情、拼搭说明书及稳定性分析。阶段助手提供输入图和六视图编辑、LEGO 操作调用，以及通过 Prox-E 生成三维编辑候选。编辑结果由用户选择后进入后续流程。[阶段助手说明](ASSISTANT_UI.md) · [三维模型编辑部署](docs/SERVER_3D_EDITOR.md)
+图片、3D 文件和场景页的 LEGO 卡片可进入统一详情页。建筑页当前提供模型预览与文件下载；需要说明书时，可将下载的 MPD 在图片页的“上传 GLB / MPD”入口导入，或使用独立说明书工具。网页打开、数字模型生成、说明书生成和静力分析分别有各自的完成状态。
+
+### 3.3 命令行与底层三维工具
+
+安装三维环境后，核心还提供以下命令行功能。RGB-D、数据集处理与底层体素操作通过 CLI 使用；网页中的五个入口提供前述交互流程。
+
+| 功能 | 命令 | 实现方式 |
+| --- | --- | --- |
+| 网格采样与点云重建 | `mesh-to-pointcloud`、`pointcloud-to-mesh` | Poisson Disk 表面采样，Poisson 或 Ball Pivoting 表面重建 |
+| 几何与体素互转 | `mesh-to-voxel`、`pointcloud-to-voxel`、`voxel-to-mesh` | 网格/点云体素化，Marching Cubes 提取体素表面 |
+| RGB-D 重建 | `rgbd-to-pointcloud`、`rgbd-to-mesh` | 根据图像、深度、内外参反投影，使用 TSDF 融合或点云与 Poisson 重建 |
+| 数据集准备 | `download-redwood`、`prepare-ycb-rgbd` | 获取 Redwood 样例，或注册 YCB HDF5 深度并生成重建清单 |
+| 通用乐高化 | `legoize`、`legalize` | 网格或已有 `occupancy.npz` 经后端生成布局、BOM 和审计产物 |
+| 本地查看 | `preview`、`ui` | Open3D 查看 STL/PLY/NPZ，或启动工作台 |
+
+命令定义位于 [src/legolizer/cli.py](src/legolizer/cli.py)。用三维环境的解释器执行 `python -m legolizer --help` 查看命令总表，执行 `python -m legolizer pointcloud-to-mesh --help` 等查看输入、单位和参数。网页 STL/PLY 流程另使用 `python -m legolizer.processing3d.file_pipeline` 模块入口。
 
 ## 4 技术实现与代码组织
 
@@ -87,6 +119,25 @@ OpenCV 检测 ArUco 标记，并结合标记尺寸和相机参数估计姿态。
 
 代码位于 [workbench/agents/](workbench/agents/)，版本与像素保护位于 [workbench/web/](workbench/web/)。
 
+### 4.9 网页与后台如何衔接
+
+根目录 `pipeline_ui.py` 加载工作台服务，Python `ThreadingHTTPServer` 提供网页、JSON 接口和受限产物下载。原工作台由 `Handler` 分发请求，`Controller` 管理当前任务；前端轮询状态，展示中间产物并发起下一阶段。生成任务交给相应模型环境的子进程，网页服务负责参数、日志、结果和版本管理。
+
+建筑功能通过 `parametric_web.server.mount()` 挂到同一工作台，使用 `/api/architecture/` 接口和独立任务目录。浏览器上传图片后，后台执行视觉分析、设计编译、预览审校与模型导出，再向页面发布该任务的下载链接。场景探索则由代理接口连接已配置的 OpenMask3D 服务。
+
+| 代码位置 | 在实现中的职责 |
+| --- | --- |
+| [pipeline_ui.py](pipeline_ui.py) → [workbench/web/pipeline_ui.py](workbench/web/pipeline_ui.py) | 启动服务、`Handler` 路由、`Controller` 任务状态、图片模式界面 |
+| [workbench/pipeline/stage_console.py](workbench/pipeline/stage_console.py) / [stage_console_worker.py](workbench/pipeline/stage_console_worker.py) | 确定本次选中的阶段输入，执行单阶段操作并记录产物 |
+| [workbench/pipeline/pipeline_2d_to_lego.py](workbench/pipeline/pipeline_2d_to_lego.py) | Hunyuan、UniTEX、校正和 LEGO 的跨环境命令编排 |
+| [workbench/model_inputs/ui_3d_jobs.py](workbench/model_inputs/ui_3d_jobs.py) / [src/legolizer/processing3d/file_pipeline.py](src/legolizer/processing3d/file_pipeline.py) | STL/PLY 的网页任务与实际转换管线 |
+| [workbench/model_inputs/ui_openmask.py](workbench/model_inputs/ui_openmask.py) / [ui_scene_explorer.py](workbench/model_inputs/ui_scene_explorer.py) | 场景实例推理、文本排序、探索服务代理和目标下载 |
+| [parametric_web/vision.py](parametric_web/vision.py) / [photo_plan.py](parametric_web/photo_plan.py) / [builder.py](parametric_web/builder.py) | 照片到设计参数、设计到积木网格、统一导出 MPD/GLB/BOM |
+| [workbench/agents/](workbench/agents/) / [workbench/web/ui_revisions.py](workbench/web/ui_revisions.py) | 自然语言工具路由、Prox-E 会话、修改候选及版本采用 |
+| [workbench/instructions/](workbench/instructions/) / [instructions_workbench/src/lego_workbench/](instructions_workbench/src/lego_workbench/) | BOM 与 PDF 接口、说明书规划/渲染和稳定性分析 |
+| [workbench/interaction/ui_aruco.py](workbench/interaction/ui_aruco.py) / [aruco_lego/](aruco_lego/) | 相机任务、LDraw 几何、标记跟踪、视频与手势控制 |
+| [web_assets/](web_assets/) / [parametric_web/frontend/](parametric_web/frontend/) | 模式切换、模型查看器、详情页、说明书阅读和建筑上传界面 |
+
 ### 目录导航
 
 | 目录 | 职责 |
@@ -106,49 +157,145 @@ OpenCV 检测 ArUco 标记，并结合标记尺寸和相机参数估计姿态。
 
 根目录的 `pipeline_ui.py` 和 `pipeline_2d_to_lego.py` 是兼容启动器，业务实现已归入 `workbench/`。模型权重、虚拟环境、LDraw 零件库、用户图片和私人配置由部署环境提供。
 
-## 5 安装与使用
+## 5 部署网页与用户操作
 
-### 5.1 运行环境
+### 5.1 先启动网页
 
-完整图片生成路线需要 NVIDIA GPU 及匹配的模型运行环境。项目支持 Linux GPU 服务器运行，也支持 Windows 本机配合远端 UniTEX。AR 与手势使用独立相机环境，说明书使用独立 Python 3.12 环境和 LeoCAD。各模块按对应部署文档安装依赖。
-
-| 部署内容 | 文档 |
-| --- | --- |
-| Linux GPU 服务与本地执行 | [Linux 部署](docs/SETUP_LINUX.md) |
-| Windows 与远端模型环境 | [安装配置](docs/SETUP.md) |
-| STL/PLY、场景与 AR | [3D / AR 部署](docs/SETUP_3D_AR.md) · [场景分割](docs/OPENMASK3D.md) |
-| 参数化建筑视觉 API | [建筑配置](parametric_web/README.md) |
-| 拼搭说明书与分析 | [说明书安装](instructions_workbench/README.md) |
-
-### 5.2 启动工作台
+工作台从克隆的源码目录启动，以读取前端资源和各子系统。首次可建立单独的 Python 3.11 网页环境，安装网页及建筑依赖，先验证界面；各条生成路线再配置相应模型环境。
 
 ```sh
 git clone https://github.com/Chairandor/2D_3D_Lego.git
 cd 2D_3D_Lego
 ```
 
-按部署文档准备环境，将 `config.example.json` 复制为 `config.local.json`，填写实际路径与服务地址。Linux 启动命令如下，Windows 可双击 `pipeline_ui.bat`。
-
-完整工作台从克隆的源码目录启动，以读取网页资源、建筑、AR 和说明书子系统。Python 安装包提供 `legolizer` 核心及工作台 Python 模块；模型环境和运行资源按对应部署文档配置。
+Linux / macOS 的网页控制环境可按以下命令建立。完整 GPU 生成路线使用后面的 Linux 部署配置。
 
 ```sh
-bash pipeline_ui.sh --port 7865
+python3.11 -m venv .venv-ui
+.venv-ui/bin/python -m pip install -r parametric_web/requirements.txt
+.venv-ui/bin/python pipeline_ui.py --no-browser --port 7865
 ```
 
-浏览器访问 `http://127.0.0.1:7865/`。图片、3D 文件、场景、AR 和建筑在顶部切换。上传后逐阶段检查结果，候选经采用后进入后续处理。每个主运行目录记录当前版本与选择，支持刷新和载入已有结果。
+Windows PowerShell 使用以下对应命令。
 
-LEGO 网页预览及建筑导出使用完整 LDraw 库。将含 `LDConfig.ldr`、`parts/` 和 `p/` 的库放在 `LDrawLibrary/ldraw/`，或按模块配置已有库路径。依赖、模型权重和外部程序的获取步骤见对应安装文档。
+```powershell
+py -3.11 -m venv .venv-ui
+.\.venv-ui\Scripts\python.exe -m pip install -r parametric_web/requirements.txt
+.\.venv-ui\Scripts\python.exe pipeline_ui.py --no-browser --port 7865
+```
 
-### 5.3 测试与维护
+保持终端运行，在同一台电脑打开 `http://127.0.0.1:7865/`。页面应能切换“图片 → 3D → LEGO”“3D 文件 → LEGO”“场景分割 → LEGO”“ArUco 预览”“参数化建筑”五个标签。启动界面后，按下表准备要使用的功能。
 
-轻量测试环境使用 Python 3.11，在仓库根目录运行。
+如果网页服务运行在远端服务器，在自己电脑的终端建立转发，再用本机浏览器访问。
+
+```sh
+ssh -N -L 17865:127.0.0.1:7865 your-user@your-server
+```
+
+转发终端保持运行，浏览器打开 `http://127.0.0.1:17865/`。建模计算和文件保存在服务器。通过“上传图片/上传文件”选择电脑文件即可；页面中的绝对路径输入框指运行服务的机器上的路径。
+
+### 5.2 按功能配置运行环境
+
+主项目配置使用 `config.local.json` 或环境变量，环境变量优先。可参考 `config.example.json` 按需填入真实设置；示例中的主机名、解释器及库路径需要替换。建筑视觉密钥使用独立的 `parametric_web/.env`，说明书使用 `instructions_workbench/config/local.json`。配置常驻控制器后重启网页服务。
+
+| 要启用的能力 | 需要准备什么 | 配置与安装说明 |
+| --- | --- | --- |
+| 积木网页预览、建筑示例/导出 | 完整 LDraw 库，根目录下应存在 `LDrawLibrary/ldraw/LDConfig.ldr`、`parts/` 和 `p/` | [零件库部署](docs/SETUP.md)；建筑支持 `LDRAW_LIBRARY` 指定其他库路径 |
+| 新照片生成建筑 | 支持图片输入和 JSON 输出的视觉 API，在 `parametric_web/.env` 配置 `PARAMETRIC_VISION_BASE_URL`、`PARAMETRIC_VISION_MODEL`、`PARAMETRIC_VISION_API_KEY` | 复制 [建筑配置模板](parametric_web/.env.example)，按[建筑 README](parametric_web/README.md)配置；提交照片和审校预览会发到该端点 |
+| 单图三维生成 | Hunyuan3D-2mini、Florence-2、SAM 2 和 UniTEX 的源码/权重及相应 Python 环境，NVIDIA GPU；独立 Legolization 环境 | [Windows 安装](docs/SETUP.md)、[Linux 部署](docs/SETUP_LINUX.md)、[上游版本记录](upstream.lock.json) |
+| STL/PLY → LEGO | Python 3.10–3.12 三维环境、Open3D 等处理依赖，以及 Legolization 和 LDraw | 在独立三维环境执行 `python -m pip install -e .`，设置 `LEGOLIZER_ROOT`、`PROCESSING3D_PYTHON`，按需设置 `LEGO_PYTHON` / `LEGO_CLI`；见 [3D 环境](docs/SETUP_3D_AR.md) |
+| 场景检索与实例提取 | 已准备的场景/实例数据、OpenMask3D 推理环境或已有 Scene Explorer 服务 | `OPENMASK3D_VIEWER_URL` 指向服务地址，其他本地/远端推理设置见 [OpenMask3D 部署](docs/OPENMASK3D.md) |
+| 阶段助手与图像编辑 | 对话 API；自动编辑图片另需图像编辑模型服务 | 配置 `ASSISTANT_RELAY_*`，或按百炼模式设置 `DASHSCOPE_API_KEY`；图像模型与会话设置见 [助手配置](ASSISTANT_UI.md) |
+| Prox-E 三维编辑 | Prox-E / SuperDec、独立模型运行环境和视觉模型凭据 | 设置 `PROXE_ROOT`、`PROXE_ENV_SCRIPT` 等；本机网页跨服务器编辑可配置桥接隧道，见 [三维编辑部署](docs/SERVER_3D_EDITOR.md) |
+| 拼搭说明书及结构分析 | 独立 Python 3.12 环境、LeoCAD、LDraw 和说明书依赖；无桌面 Linux 还需虚拟显示 | 从 `instructions_workbench/config/portable.example.json` 建立本机配置，填 `renderer`、`ldraw_dir`、`output_root`，见 [说明书安装](instructions_workbench/README.md)及 [Linux 渲染](docs/SETUP_LINUX.md) |
+| AR 与手势 | 相机、独立 AR 环境、LDraw；Gemini 2 还需匹配的 Orbbec SDK | 安装 `aruco_lego/requirements-lock.txt`，设置 `ARUCO_PYTHON` 等，选择正确相机来源；见 [AR 部署](docs/SETUP_3D_AR.md) |
+
+完整 Linux 服务器配置好后，可用 `bash pipeline_ui.sh --port 7865`。该脚本默认使用 `.venv-hunyuan`、GPU 1 和离线模型模式；单卡机器通常需设置 `CUDA_VISIBLE_DEVICES=0`，首次运行前先按部署文档下载权重。通过 `UI_PYTHON` 可选择网页解释器。Windows 的 `pipeline_ui.bat` 使用 `.venv-hunyuan\Scripts\python.exe`。上述 `.venv-ui` 直接启动方式可用于先检查网页和建筑模式。
+
+### 5.3 第一次验证与建筑生成
+
+1. 配好 LDraw 库，切到“参数化建筑”，点击“住宅示例”或“图书馆示例”。示例从随包 JSON 在本机搭建，可用于验证零件库、预览和导出。
+2. 等任务完成后旋转模型，点击“下载 MPD”，用 BrickLink Studio 打开。也可下载 GLB、建筑参数与零件清单。
+3. 使用新照片时，先配置建筑视觉 API，再点击“上传图片”，选择 JPG、PNG 或 WebP（最大 8 MiB、2400 万像素），点击“从照片生成”。
+4. 等待识图、编参、审校和搭建。核对当前文件名、识图描述及模型外形，下载识图 JSON、比例设计 JSON、最终参数和审校记录。出现“预览仍有差异”时按具体意见检查结果。
+5. 换图会清空旧预览；任务失败时可点击“重试这张照片”。重试使用该照片已保存的识图/设计记录并分配新任务编号。
+
+建筑视觉配置可按下面的示例填写。首次配置时复制模板，已有配置直接编辑，密钥保存在本机。
+
+```sh
+cp parametric_web/.env.example parametric_web/.env
+```
+
+Windows PowerShell 对应 `Copy-Item parametric_web/.env.example parametric_web/.env`。编辑文件中的服务地址、模型和密钥，例如使用与现有模板相同的百炼兼容接口配置。
+
+```dotenv
+PARAMETRIC_VISION_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+PARAMETRIC_VISION_MODEL=qwen3.8-flash
+PARAMETRIC_VISION_API_KEY=填写你自己的密钥
+PARAMETRIC_VISION_TIMEOUT=150
+PARAMETRIC_VISION_ENABLE_THINKING=false
+```
+
+换用其他服务时同时更换配套地址、模型、密钥，并移除其不支持的选项。保存后刷新建筑页。建筑任务和原图默认保存在 `.runtime/architecture-jobs/<任务编号>/`。已有参数也可通过 `python -m parametric_web.builder --spec 参数.json --out 新输出目录` 重建。
+
+### 5.4 图片、三维文件和场景的操作顺序
+
+**图片 → 3D → LEGO**
+
+1. 上传图片，设置成果主文件夹，或通过“打开成果”载入已有任务。
+2. 依次点击“抠图”“生成无色模型”“生成六视图”。每个阶段完成后先在右侧检查结果，再执行下一步；有效透明底图会复用前景。
+3. 选择贴图方式，点击“贴图”，检查彩色模型和校正结果。需要修改颜色时，在阶段助手选择输入图或六视图上下文，提交要求，再确认采用候选。
+4. 在“LEGO 输入模型”选择原彩色模型或已保存编辑版，设置 Stud 宽度，点击“生成 LEGO”。可参考页面的推荐宽度，按需要选择 Bundle。
+5. 查看或下载当前结果，通过模型卡片名称打开 LEGO 详情。需要中止时点击“停止当前任务”，后续从阶段历史或成果主文件夹恢复。
+
+**3D 文件 → LEGO**
+
+1. 选择 STL、无色 PLY 或有色 PLY 路径，上传对应文件。
+2. 在“源文件与重建设置”核对“1 源单位 = 毫米”和“源上轴”；点云还可设置 Poisson 深度与密度过滤。
+3. 点击“整理 Mesh”；有色 PLY 路径按需执行“生成贴图”。检查处理结果，设置 Stud 宽度、单色或砖色曝光，点击“转换 LEGO”。
+4. 用历史版本下拉框加载不同阶段结果；通过“下载阶段产物”保存文件，通过“拼搭指南与稳定性分析”进入详情。
+
+**场景分割 → LEGO**
+
+1. 配好 Scene Explorer 服务，在场景页点击“载入场景探索”，选择场景并用文本检索目标。
+2. 在三维预览中确认目标实例，选择其彩色 PLY 接入 LEGO；已有提取结果时也可点击“导入目标彩色 PLY”。
+3. 设置目标 Stud 宽度，点击“生成 LEGO”，等待结果，按需查看下载和拼搭指南。实例不正确时返回场景重新选择。
+
+### 5.5 编辑、清单、说明书与验证
+
+- **修改图像**。在右侧阶段助手选择当前输入图或六视图，描述修改要求。生成后对比原版与候选，在卡片中确认采用。六视图只在受保护蒙版内部合入修改。
+- **修改三维模型**。打开支持编辑的彩色模型卡片，在 3D 修改助手中描述修改。生成后点击“检查”，确认后“保存修改成果”并命名；回到图片流程选择该版本作为 LEGO 输入。
+- **查看零件和下载**。打开 LEGO 详情中的“成品展示”，旋转查看模型和零件统计，按页面入口下载模型或图文零件清单 PDF。建筑任务的 CSV 清单在建筑页下载。
+- **生成说明书**。在 LEGO 详情点击“生成说明书”，等待步骤图与本步零件，使用“上一步/下一步”阅读并下载完整 PDF。图文完成后可以查看，后续分析状态会继续更新。
+- **验证与修复**。图片流程当前生成、处于待验证状态的排砖，可在详情中点击“验证并修复”，等待后端检查/修复，查看“待验证”“已验证”或“验证未通过”等状态。3D 文件与场景详情的同名按钮尚未接通该控制链，可通过说明书查看最终及逐步静力分析。按各自报告中的通过、风险、超时或异常解释结果。
+
+### 5.6 AR 预览与手势
+
+1. 在运行网页服务、且实际连接相机的电脑上准备 AR 环境。进入“ArUco 预览”，载入示例或选择自包含 LDR/MPD。
+2. 选择“Gemini 2 · 彩色流”或“普通摄像头”，设置标记 ID。打印 `aruco_lego/aruco_id0.png` 时使用 `DICT_4X4_50` 的 ID 0，并测量黑色正方形实际边长填入页面，单位厘米。
+3. 选择模型自定义显示宽度或真实 LEGO 比例，点击“启动摄像头 AR”，把完整标记放进画面。
+4. 启用食指控制后，持续指向左/右控制水平旋转，上/下控制翻转；收指或检测失效时停止。可以调整旋转速度，或点击“恢复模型朝向”。结束时点击“停止当前任务”。
+
+浏览器显示的是服务端相机采集的画面；通过远程网页访问时，相机应连接到运行 AR 任务的机器。标记尺寸和相机内参影响真实比例。
+
+### 5.7 常见启动问题与验证
+
+| 现象 | 用户应检查的项目 |
+| --- | --- |
+| 浏览器打不开 localhost | 启动终端是否仍运行、地址端口是否一致；服务器部署时先建立 SSH 转发并访问转发端口 |
+| 网页打开但生成失败 | 查看当前任务日志，核对该模式的解释器、权重/模型服务、LDraw 和路径；按该模式部署说明逐项配置 |
+| 建筑“从照片生成”不可用 | `parametric_web/.env` 是否配置、端点是否支持图片与 JSON、模型和密钥是否配套；刷新页面读取配置状态 |
+| MPD 能下载但网页不显示积木 | 完整 LDraw 库是否就位、浏览器是否支持 WebGL，是否缺少模型引用的子模型/零件 |
+| 场景探索空白或连接失败 | `OPENMASK3D_VIEWER_URL` 对应服务与必要隧道是否可达，场景数据是否已准备 |
+| 相机或手势启动失败 | 相机来源、AR 解释器、Gemini SDK 和 MediaPipe 依赖是否与当前机器匹配 |
+| 说明书或 PDF 生成失败 | Python 3.12 说明书环境、LeoCAD、LDraw、输出目录及无桌面 Linux 的显示环境是否配置 |
+
+维护者在仓库根目录运行以下命令检查编排、状态与导出逻辑。完整构建测试需要 LDraw；GPU 模型、相机和实搭另在对应运行环境验收。
 
 ```sh
 python -m pip install -r requirements-review.txt
 python scripts/run_review_tests.py
 ```
-
-测试覆盖编排、参数与任务状态，GPU 推理、远端服务、相机实帧和实搭效果需要对应环境验收。密码和 API 密钥保存在忽略的本机配置或环境变量中。
 
 ## 6 实际边界
 
