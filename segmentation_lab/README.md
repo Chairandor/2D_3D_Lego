@@ -4,7 +4,7 @@
 > 有效透明底输入直接通过。像素修边保持关闭，相关脚本仅用于对照试验。
 > 部署见 [SETUP](../docs/SETUP.md)，主流程见 [README](../README.md)。
 
-这里测试“由模型直接提取图片主体”的路线，不替换 `lego_preprocess.py`，也不改现有 SF3D、乐高环境和运行结果。
+这里测试“由模型直接提取图片主体”的路线，不替换 [experiments/lego_preprocess.py](../experiments/lego_preprocess.py)，也不改现有 SF3D、乐高环境和运行结果。
 
 当前实验使用 `rembg==2.0.85` 的 `birefnet-general-lite`（CPU/ONNX）。虚拟环境在 `.venv/`，首次下载的模型在 `model_cache/`。模型与实验输出都保留在本目录；原图和旧的 mask 不会被修改。
 

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from project_config import load_project_config
+from workbench.common.project_config import load_project_config
 
 
 def _library_path() -> Path:
@@ -18,7 +18,7 @@ def _library_path() -> Path:
     load_project_config(root)
     if path := os.getenv('LDRAW_LIBRARY'):
         return Path(path).expanduser()
-    from ui_3d_jobs import find_ldraw
+    from workbench.model_inputs.ui_3d_jobs import find_ldraw
     return find_ldraw(root)
 
 

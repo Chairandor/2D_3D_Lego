@@ -22,7 +22,14 @@ dependencies = [
 legolizer = "legolizer.cli:main"
 
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["src", "."]
+include = ["legolizer*", "workbench*", "experiments*"]
+namespaces = false
+
+[tool.setuptools.package-dir]
+legolizer = "src/legolizer"
+workbench = "workbench"
+experiments = "experiments"
 
 [tool.setuptools.package-data]
 "legolizer.ui" = ["static/*.html", "static/*.css", "static/*.js"]

@@ -28,7 +28,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Run.ps1 -Mode check
 
 回到项目根目录启动 `pipeline_ui.bat`。点击 LEGO 模型卡片名称，在覆盖页选择「生成说明书」。已有相同输入 SHA256 的完整图文时直接打开，没有时自动排队生成。左边为当前步骤图，右边为本步零件，右下方翻步，右上方可下载完整 PDF。成品与总清单位于「成品展示」，该页右上方可单独导出带缩略图的清单 PDF。
 
-UI 由根目录 `ui_instructions.py` 调用原生规划、渲染与分析接口，跳过课程项目的历史模型排除名单和历史成品索引。程序保留源模型的零件、颜色、位置和变换，不重建或优化几何。步骤优先沿用源 STEP，无 STEP 时用无求解的分层顺序安排，因此图文生成成功不等于拼搭稳定。
+UI 由 [workbench/instructions/ui_instructions.py](../workbench/instructions/ui_instructions.py) 调用原生规划、渲染与分析接口，跳过课程项目的历史模型排除名单和历史成品索引。程序保留源模型的零件、颜色、位置和变换，不重建或优化几何。步骤优先沿用源 STEP，无 STEP 时用无求解的分层顺序安排，因此图文生成成功不等于拼搭稳定。
 
 图文生成后即可查看，随后独立分析最终模型和步骤静力，共享最多 1800 秒预算。状态可能为通过、未通过、超时或异常；风险或超时仍保留图文。关闭覆盖页不会停止生成。正常使用请保持 UI 服务终端开启，生成期间不要重启服务。
 
@@ -37,7 +37,7 @@ UI 由根目录 `ui_instructions.py` 调用原生规划、渲染与分析接口�
 UI 使用的同一路线，在项目根目录也可执行：
 
 ```powershell
-.\instructions_workbench\.venv\Scripts\python.exe .\ui_instructions.py --native-generate .\instructions_workbench C:\Models\model.mpd "我的模型"
+.\instructions_workbench\.venv\Scripts\python.exe .\workbench\instructions\ui_instructions.py --native-generate .\instructions_workbench C:\Models\model.mpd "我的模型"
 ```
 
 普通模型也可通过 `Run.ps1 -InputModel C:\Models\model.mpd -Title "我的模型"` 使用队友原始命令入口。该入口仍保留其历史排除规则；网页使用的适配入口不受这份旧名单影响。原始批量成品复用不属于此主分支部署包。

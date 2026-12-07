@@ -93,6 +93,6 @@ UniTEX 默认连接 `user@your-gpu-host`，使用
 
 点击 LEGO 卡片名称，在覆盖页面选择「生成说明书」。已有完整说明书时直接进入分步阅读；没有时自动排队生成，生成期间可以返回其他页面，重新进入会恢复任务进度。图文生成完成后即可阅读，后续静力分析继续运行。左侧显示当前步骤图，右侧只列本步零件，右下方用「上一步 / 下一步」切换，也支持左右方向键；有补充视角时可在该步查看另一侧。顶部可下载 PDF。总零件统计和成品模型仍在「成品展示」中。
 
-本机说明书工程位于 `instructions_workbench/`，使用自己的 `.venv`。按该工程 README 安装 Python 3.12 依赖，在 `config/local.json` 配置 LeoCAD、完整 LDraw 库和项目内的输出目录。本机输出在 `runs/lego-instructions/`。UI 通过自有适配器 `ui_instructions.py` 调用其原生规划、渲染和图文导出接口，不使用队友的历史模型排除名单或成品索引，也不修改随附 Legolization 源码。
+本机说明书工程位于 `instructions_workbench/`，使用自己的 `.venv`。按该工程 README 安装 Python 3.12 依赖，在 `config/local.json` 配置 LeoCAD、完整 LDraw 库和项目内的输出目录。本机输出在 `runs/lego-instructions/`。UI 通过自有适配器 [workbench/instructions/ui_instructions.py](workbench/instructions/ui_instructions.py) 调用其原生规划、渲染和图文导出接口，不使用队友的历史模型排除名单或成品索引，也不修改随附 Legolization 源码。
 
 说明书根据输入 MPD/LDR 的 SHA256 匹配，文件内容改变后不会套用旧版结果。同一模型的重复点击复用同一任务，不同模型的生成任务依次运行。步骤图、逐步 BOM 和 PDF 不齐全时不会当作已完成结果；页面会显示实际生成错误并允许重试。说明书生成与静力分析状态分开，已知步骤风险显示在对应步骤下方。

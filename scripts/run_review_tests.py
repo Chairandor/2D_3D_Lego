@@ -5,11 +5,14 @@ from __future__ import annotations
 import io
 import sys
 import unittest
+from pathlib import Path
 
 
 def main() -> int:
     output = io.StringIO()
     suite = unittest.defaultTestLoader.discover(".", pattern="test_*.py")
+    loader = unittest.TestLoader()
+    suite.addTests(loader.discover(str(Path("tests/workbench").resolve()), pattern="test_*.py"))
     result = unittest.TextTestRunner(stream=output, verbosity=1).run(suite)
     print(output.getvalue(), end="")
     for test, traceback in result.errors + result.failures:

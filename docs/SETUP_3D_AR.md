@@ -63,7 +63,7 @@ py -3.11 -m venv aruco_lego/.venv
 
 ```powershell
 .\.venv-3d\Scripts\python.exe -m unittest discover -s tests -v
-.\.venv-3d\Scripts\python.exe -m unittest test_core_paths test_ui_3d_jobs test_ui_aruco -v
+.\.venv-3d\Scripts\python.exe -m unittest discover -s tests/workbench -v
 ```
 
 测试中的模拟后端验证接入契约，不能替代真实求解。buildable、stable、instructions_status 和 instruction_audit_valid 分开解释；partial 不能作为完整说明书认证。

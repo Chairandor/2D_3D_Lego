@@ -81,7 +81,7 @@ Linux 的流水线与助手命令会分别创建进程会话；停止按钮向�
 ## 验证和团队协作
 
 ```bash
-PYTHONDONTWRITEBYTECODE=1 .venv-hunyuan/bin/python -m unittest discover -p 'test_*.py'
+PYTHONDONTWRITEBYTECODE=1 .venv-hunyuan/bin/python scripts/run_review_tests.py
 ```
 
 测试之外，依次验证透明图输入、Hunyuan、UniTEX 两个阶段、方位校正、LEGO 小尺寸、卡片状态恢复和说明书。测试数据使用单独的运行目录，不覆盖旧模型。
