@@ -22,7 +22,9 @@ python -m legolizer.processing3d.openmask_instances docs/examples/assets/two-sph
 
 ## JackJack
 
-在 `jackjack_dense` 场景中用 `a baby doll` 查询，选择 OpenMask3D 实例 45。4 studs 运行导出并转换了 51,596 个彩色点。原始截图、扫描和可重建角色外形的模型需要另行确认公开发布许可，当前提供运行数据。
+在 `jackjack_dense` 场景中用 `a baby doll` 查询，选择 OpenMask3D 实例 45，导出了 51,596 个彩色点。工作台现在随源码提供该实例及 64 studs 结果，在「场景分割 → LEGO」点击「载入 JackJack 示例」即可预览。
+
+[实例 PLY](../../examples/three_d/jackjack64/input.ply) · [处理后 Mesh](../../examples/three_d/jackjack64/mesh.glb) · [LEGO 预览 GLB](../../examples/three_d/jackjack64/lego.glb) · [原始 LDraw 布局](../../examples/three_d/jackjack64/model.ldr) · [示例参数与文件校验](../../examples/three_d/jackjack64/example.json)
 
 | 版本 | 件数 | 布局 / 静力 | 说明书 / 装配审计 |
 | --- | --- | --- | --- |

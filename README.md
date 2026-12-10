@@ -35,6 +35,8 @@
 
 图片与三维输入的可下载素材见[公开示例](docs/examples/README.md)，场景检索过程见[场景示例](docs/examples/scenes.md)。
 
+仓库自带 Bunny、Tiko、Rhino 和 JackJack 的 [64 studs 网页示例](examples/three_d/README.md)。下载源码并启动网页后即可在 3D 文件页选择载入；场景分割页可直接点击「载入 JackJack 示例」。预览素材随源码提供，首次载入自动生成当前电脑的路径。
+
 ### 3.2 配套能力
 
 | 功能 | 用户可执行的操作 | 实现与适用范围 |

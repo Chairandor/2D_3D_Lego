@@ -68,6 +68,8 @@ sam2_models/
 !aruco_lego/easter_models/qishoushi.glb
 *.obj
 *.mpd
+!aruco_lego/easter_models/long.mpd
+!aruco_lego/easter_models/qishoushi.mpd
 *.npy
 
 # Upstream checkouts are fetched at the revisions recorded in configs/upstream.lock.json
@@ -96,3 +98,7 @@ instructions_workbench/vendor/**/build/
 !instructions_workbench/vendor/legolization060/legolization/
 !instructions_workbench/vendor/legolization060/legolization/**
 instructions_workbench/vendor/**/__pycache__/
+
+# Portable web examples ship their precomputed previews with the source.
+!examples/three_d/**/*.glb
+!examples/three_d/**/*.mpd

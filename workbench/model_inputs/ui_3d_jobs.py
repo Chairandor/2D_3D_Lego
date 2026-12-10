@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from collections import deque
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import threading
@@ -85,6 +87,16 @@ def _write(path: Path, value: dict) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def _example_file(folder: Path, value: str) -> Path:
+    """把随仓库示例的相对文件名限制在该示例目录内。"""
+    if not isinstance(value, str) or not value or Path(value).is_absolute():
+        raise ValueError("示例文件必须使用相对路径")
+    path = (folder / value).resolve()
+    if not path.is_relative_to(folder.resolve()) or not path.is_file():
+        raise ValueError("示例文件缺失或路径无效")
+    return path
+
+
 class ThreeDController:
     def __init__(self, root: Path = ROOT, core_root: Path = CORE_ROOT, python: str | None = None):
         self.root, self.core_root = root.resolve(), core_root.resolve()
@@ -122,8 +134,25 @@ class ThreeDController:
                     note="Rhino 文件虽带 RGB，本路径显式忽略颜色；Tiko 保留 RGB 并烘焙 UV 贴图")
 
     def examples(self) -> list[dict]:
-        """列出本机已准备好的展示结果，使用普通运行记录的产物结构。"""
+        """优先列出随仓库分发的示例，再补充本机已有展示结果。"""
         rows = []
+        for manifest in sorted((self.root / 'examples/three_d').glob('*/example.json')):
+            try:
+                data = _read(manifest)
+                example = data['example']
+                if (not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,63}', example['id'])
+                        or example['id'] != manifest.parent.name or not example.get('label')
+                        or data.get('flow') not in FLOWS):
+                    continue
+                _example_file(manifest.parent, data['source'])
+                for asset in data['assets']:
+                    _example_file(manifest.parent, asset['path'])
+                if not any(asset['id'] == 'lego' for asset in data['assets']):
+                    continue
+                rows.append(dict(example, flow=data['flow'], packaged=True))
+            except (OSError, ValueError, TypeError, KeyError):
+                continue
+        seen = {row['id'] for row in rows}
         for manifest in sorted(self.runs.glob("example_*/pipeline3d.json")):
             try:
                 run = self._safe_run(str(manifest.parent))
@@ -131,7 +160,7 @@ class ThreeDController:
                 example = state.get("example") or {}
                 source = Path(state.get("source", "")).resolve()
                 model = next((Path(a["path"]).resolve() for a in state.get("assets", []) if a.get("id") == "lego"), None)
-                if (example.get("id") == run.name.removeprefix("example_") and example.get("label")
+                if (example.get("id") not in seen and example.get("id") == run.name.removeprefix("example_") and example.get("label")
                         and state.get("flow") in FLOWS and source.is_file()
                         and model and model.is_relative_to(run) and model.is_file()):
                     rows.append(dict(example, flow=state["flow"]))
@@ -139,12 +168,52 @@ class ThreeDController:
                 continue
         return rows
 
-    def load_example(self, example_id: str) -> dict:
+    def load_example(self, example_id: str, workflow: str = '3d') -> dict:
         """打开指定展示结果，沿用历史记录的选择与下载逻辑。"""
         example = next((row for row in self.examples() if row["id"] == example_id), None)
-        if example is None:
+        if example is None or workflow not in example.get('workflows', ['3d']):
             raise ValueError("该展示示例不可用，请选择其他示例或上传模型")
-        return self.load(example["flow"], str(self.runs / f"example_{example_id}"))
+        with self.lock:
+            run = self._install_example(example_id) if example.get('packaged') else self.runs / f'example_{example_id}'
+            if workflow == 'scene':
+                return self.status(example['flow'], str(run))
+            return self.load(example["flow"], str(run))
+
+    def _install_example(self, example_id: str) -> Path:
+        """将随仓库结果装入当前电脑的运行目录，仅复制文件和重定位路径。"""
+        folder = self.root / 'examples/three_d' / example_id
+        manifest = folder / 'example.json'
+        raw = manifest.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        data = json.loads(raw)
+        run = (self.runs / ('example_packaged_' + example_id)).resolve()
+        previous = _read(run / 'pipeline3d.json')
+        if (previous.get('packaged_sha256') == digest and previous.get('output') == str(run)
+                and previous.get('source') == str(run / data['source'])
+                and all((run / name).is_file() for name in data['files'])):
+            return run
+        run.mkdir(parents=True, exist_ok=True)
+        for name, expected in data['files'].items():
+            source = _example_file(folder, name)
+            if hashlib.sha256(source.read_bytes()).hexdigest() != expected:
+                raise ValueError('示例文件校验失败，请重新拉取仓库')
+            target = (run / name).resolve()
+            if not target.is_relative_to(run):
+                raise ValueError('示例输出路径无效')
+            target.parent.mkdir(parents=True, exist_ok=True)
+            temporary = target.with_name(target.name + '.' + secrets.token_hex(4) + '.tmp')
+            shutil.copyfile(source, temporary)
+            temporary.replace(target)
+        data.pop('files')
+        data.update(output=str(run), source=str(run / data['source']), packaged_sha256=digest)
+        for asset in data['assets']:
+            asset['path'] = str(run / asset['path'])
+        summary = data.get('report', {}).get('legolization', {})
+        for key in ('model_path', 'instruction_audit_path'):
+            if summary.get(key):
+                summary[key] = str(run / summary[key])
+        _write(run / 'pipeline3d.json', data)
+        return run
 
     def _safe_run(self, value: str) -> Path:
         path = Path(value).resolve()
@@ -518,7 +587,7 @@ class ThreeDController:
                 active_output = self.current["output"]
                 state["active_job"] = dict(output=active_output, flow=self.current["flow"],
                                            workflow="scene" if Path(active_output).parent == self.runs / "scene" else "3d")
-            state["elapsed"] = round((state.get("ended") or time.time()) - state.get("started", time.time()), 1)
+            state["elapsed"] = 0 if state.get('packaged_sha256') else round((state.get("ended") or time.time()) - state.get("started", time.time()), 1)
             state["logs"] = "\n".join(self.logs) if job else ((run / "run.log").read_text(encoding="utf-8", errors="replace")[-25000:] if run and (run / "run.log").is_file() else "")
             if state.get("status") in {"running", "starting"} and not state["running"]:
                 state.update(status="interrupted", message="此前任务已中断，保留现有阶段产物")

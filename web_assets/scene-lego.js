@@ -31,6 +31,7 @@ function updateControls() {
     const ownRun = activeJob && activeJob.output === run;
     fileInput.disabled = loading || starting || Boolean(ownRun);
     $('sceneChoose').disabled = fileInput.disabled;
+    $('sceneExample').disabled = fileInput.disabled;
     command.disabled = loading || starting || Boolean(activeJob) || !object;
     stop.hidden = !ownRun;
     stop.disabled = starting || stopping || !ownRun;
@@ -49,6 +50,36 @@ $('sceneShowExplorer').onclick = () => {
 };
 
 $('sceneChoose').onclick = () => fileInput.click();
+$('sceneExample').onclick = async () => {
+    if (loading || starting || fileInput.disabled) return;
+    initViews();
+    loading = true;
+    clearTimeout(polling);
+    ++statusRequest;
+    updateControls();
+    setStatus('正在载入 JackJack 示例…');
+    try {
+        const state = await request('/api/3d/demo', {example_id: 'jackjack64', workflow: 'scene'});
+        const input = state.assets.find(asset => asset.id === 'source');
+        object = {name: 'JackJack · 实例 45', path: state.source, url: input.url};
+        run = state.output;
+        assetsKey = '';
+        studs.value = state.options.target_width_studs;
+        $('sceneObjectName').textContent = `${object.name} · ${Number(input.stats?.['点数'] || 51596).toLocaleString()} 点`;
+        $('sceneExplorerNote').textContent = '已载入 jackjack_dense 场景的已保存分割实例 45，检索词为 a baby doll。';
+        frame.hidden = true;
+        await source?.load(input);
+        renderAssets(state.assets);
+        updateGuide($('sceneGuide'), state, object.name);
+        setStatus('JackJack 示例已载入');
+    } catch (error) {
+        setStatus(error.message);
+    } finally {
+        loading = false;
+        updateControls();
+        await pollRun();
+    }
+};
 fileInput.onchange = async () => {
     const file = fileInput.files[0];
     if (!file) return;
@@ -143,7 +174,7 @@ function renderAssets(assets) {
         link.download = asset.path.split(/[\\/]/).pop();
         downloads.append(link);
     }
-    const preferred = previews.find(asset => asset.kind === 'lego') || previews.find(asset => asset.kind === 'mesh') || previews[0];
+    const preferred = previews.find(asset => asset.id === 'lego') || previews.find(asset => asset.kind === 'lego') || previews.find(asset => asset.kind === 'mesh') || previews[0];
     if (preferred) showAsset(preferred).catch(error => setStatus(error.message));
 }
 
@@ -169,7 +200,7 @@ async function pollRun() {
             }
             renderAssets(assets);
             updateGuide($('sceneGuide'), status, object?.name || '场景目标');
-            const note = status.message || (status.running ? '正在转换…' : status.status);
+            const note = status.packaged_sha256 ? '示例已载入' : status.message || (status.running ? '正在转换…' : status.status);
             if (!stopping) setStatus(note);
         }
     } catch (error) {

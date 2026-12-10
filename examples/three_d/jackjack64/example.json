@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "flow": "ply_color",
+  "source": "input.ply",
+  "source_sha256": "d89611d366444b482031f29b63db6afd3818297dfca6a36ab0b366eced4fad96",
+  "status": "partial",
+  "started": 0,
+  "ended": 0,
+  "assets": [
+    {
+      "id": "source",
+      "label": "原始彩色点云",
+      "path": "source.ply",
+      "kind": "points",
+      "stage": "source",
+      "stats": {
+        "点数": 51596
+      }
+    },
+    {
+      "id": "original",
+      "label": "下载原始输入",
+      "path": "input.ply",
+      "kind": "file",
+      "stage": "source"
+    },
+    {
+      "id": "mesh",
+      "label": "处理后 Mesh",
+      "path": "mesh.glb",
+      "kind": "mesh",
+      "stage": "mesh"
+    },
+    {
+      "id": "mesh_ply",
+      "label": "Mesh PLY",
+      "path": "mesh.ply",
+      "kind": "file",
+      "stage": "mesh"
+    },
+    {
+      "id": "texture",
+      "label": "贴图 Mesh",
+      "path": "textured.glb",
+      "kind": "mesh",
+      "stage": "texture"
+    },
+    {
+      "id": "atlas",
+      "label": "UV 贴图",
+      "path": "texture.png",
+      "kind": "image",
+      "stage": "texture"
+    },
+    {
+      "id": "lego",
+      "label": "JackJack 彩色 LEGO 预览",
+      "path": "lego.glb",
+      "kind": "mesh",
+      "stage": "lego",
+      "note": "按实际 LDraw 零件位置和色号显示，零件外形为简化预览。支撑和装配状态见下方。",
+      "stats": {
+        "零件": 24219,
+        "砖块连通块": 41,
+        "悬空砖": 86
+      }
+    },
+    {
+      "id": "solver_report",
+      "label": "求解报告",
+      "path": "solver_result.json",
+      "kind": "file",
+      "stage": "lego"
+    },
+    {
+      "id": "lego_ldr",
+      "label": "LDraw 原始砖布局",
+      "path": "model.ldr",
+      "kind": "file",
+      "stage": "lego"
+    }
+  ],
+  "stages": [
+    {
+      "id": "source",
+      "label": "原始输入",
+      "status": "complete"
+    },
+    {
+      "id": "mesh",
+      "label": "处理后 Mesh",
+      "status": "complete"
+    },
+    {
+      "id": "texture",
+      "label": "颜色与贴图",
+      "status": "complete"
+    },
+    {
+      "id": "lego",
+      "label": "LEGO 布局预览",
+      "status": "complete"
+    },
+    {
+      "id": "assembly",
+      "label": "装配验证未完成",
+      "status": "partial"
+    }
+  ],
+  "example": {
+    "id": "jackjack64",
+    "label": "JackJack 彩色 · 64 studs",
+    "description": "JackJack · OpenMask3D 从场景点云提取的实例，再由彩色 PLY 转 LEGO",
+    "workflows": [
+      "3d",
+      "scene"
+    ]
+  },
+  "options": {
+    "source_unit_mm": 1.0,
+    "source_up_axis": "z",
+    "target_width_studs": 64,
+    "poisson_depth": 7,
+    "density_quantile": 0.005,
+    "quality": "direct",
+    "duration_seconds": 60.0,
+    "color": 4,
+    "instruction_mode": "layer"
+  },
+  "report": {
+    "legolization": {
+      "buildable": false,
+      "stable": null,
+      "instructions_status": "未生成",
+      "instruction_audit_valid": null,
+      "model_path": "model.ldr"
+    }
+  },
+  "files": {
+    "input.ply": "d89611d366444b482031f29b63db6afd3818297dfca6a36ab0b366eced4fad96",
+    "lego.glb": "7728be466e81fde981d3844e5bfc6d8bf418e99928c404b04e7f69b2302c85f8",
+    "mesh.glb": "093f125d71ebf3d29f79ed7800c8c82f32758179ed70474645e00616727e4fcf",
+    "mesh.ply": "15692d7cf2553bad5496f0d4ab95b12292b34c73ae460e661dad185cdcfdc4e2",
+    "model.ldr": "22e49912642362ed3a5210332cf1798f500395f744d78b9b4398f6765cdc4781",
+    "solver_result.json": "6a8ceca252e3e3776254868e3e160d84f6d8415666d30b3473ea2eec440623d2",
+    "source.ply": "d89611d366444b482031f29b63db6afd3818297dfca6a36ab0b366eced4fad96",
+    "texture.png": "5436f0ed73eccc8facd52c4f704977222d9b530e93e74fbe3b2ea9ec79a99921",
+    "textured.glb": "f1cbd34e3a84a8349fbfcefc2a37c40bb8f7ed3895635c7fd222a6fca6858a27"
+  }
+}

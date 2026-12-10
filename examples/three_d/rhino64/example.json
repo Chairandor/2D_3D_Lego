@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "flow": "ply_plain",
+  "source": "input.ply",
+  "source_sha256": "ceebef154af86bf4d3716352828602befc6b9f812096685c3ddd04319c13c02b",
+  "status": "partial",
+  "started": 0,
+  "ended": 0,
+  "assets": [
+    {
+      "id": "source",
+      "label": "原始点云（单色路径）",
+      "path": "source.ply",
+      "kind": "points",
+      "stage": "source",
+      "stats": {
+        "points": 10000,
+        "has_colors": false,
+        "has_normals": false,
+        "extent_mm": [
+          0.984478,
+          3.908881,
+          1.9689880000000002
+        ],
+        "finite": true,
+        "source_has_colors": true,
+        "color_policy": "ignore"
+      },
+      "note": "此路径忽略原文件 RGB"
+    },
+    {
+      "id": "original",
+      "label": "下载原始输入",
+      "path": "input.ply",
+      "kind": "file",
+      "stage": "source"
+    },
+    {
+      "id": "mesh",
+      "label": "处理后 Mesh",
+      "path": "mesh.glb",
+      "kind": "mesh",
+      "stage": "mesh",
+      "stats": {
+        "vertices": 17635,
+        "triangles": 35133,
+        "bounds_min": [
+          -0.49086761474609375,
+          -2.4352381229400635,
+          -0.06780612468719482
+        ],
+        "bounds_max": [
+          0.4908714294433594,
+          1.4145517349243164,
+          1.9501667022705078
+        ],
+        "extent_mm": [
+          0.9817390441894531,
+          3.84978985786438,
+          2.0179728269577026
+        ],
+        "finite": true,
+        "edge_manifold": true,
+        "edge_manifold_closed": false,
+        "vertex_manifold": false,
+        "watertight": false,
+        "orientable": true,
+        "connected_components": 7
+      }
+    },
+    {
+      "id": "mesh_ply",
+      "label": "Mesh PLY 下载",
+      "path": "mesh.ply",
+      "kind": "file",
+      "stage": "mesh"
+    },
+    {
+      "id": "lego",
+      "label": "Rhino LEGO 预览",
+      "path": "lego.glb",
+      "kind": "mesh",
+      "stage": "lego",
+      "stats": {
+        "零件": 4001,
+        "砖块连通块": 1,
+        "悬空砖": 0
+      }
+    },
+    {
+      "id": "lego_ldr",
+      "label": "LDraw 原始砖布局",
+      "path": "model.ldr",
+      "kind": "file",
+      "stage": "lego"
+    },
+    {
+      "id": "solver_report",
+      "label": "求解报告",
+      "path": "solver_result.json",
+      "kind": "file",
+      "stage": "lego"
+    }
+  ],
+  "stages": [
+    {
+      "id": "source",
+      "label": "原始输入",
+      "status": "complete"
+    },
+    {
+      "id": "mesh",
+      "label": "处理后 Mesh",
+      "status": "complete"
+    },
+    {
+      "id": "lego",
+      "label": "LEGO 布局",
+      "status": "complete"
+    },
+    {
+      "id": "assembly",
+      "label": "装配未运行",
+      "status": "not_run"
+    }
+  ],
+  "example": {
+    "id": "rhino64",
+    "label": "Rhino 无色 · 64 studs",
+    "description": "Rhino · 已保存的 64 studs LEGO 求解结果",
+    "workflows": [
+      "3d"
+    ]
+  },
+  "options": {
+    "source_unit_mm": 1.0,
+    "source_up_axis": "y",
+    "target_width_studs": 64,
+    "poisson_depth": 7,
+    "density_quantile": 0.005,
+    "quality": "direct",
+    "duration_seconds": 12.0,
+    "color": 4,
+    "instruction_mode": "layer"
+  },
+  "report": {
+    "legolization": {
+      "buildable": null,
+      "stable": null,
+      "brick_count": 4001,
+      "instructions_status": "not_run",
+      "instruction_audit_valid": null,
+      "model_path": "model.ldr"
+    }
+  },
+  "coordinates": {
+    "source_up_axis": "y",
+    "source_unit_mm": 1.0,
+    "unit": "mm",
+    "up_axis": "z",
+    "orientation": {
+      "selection_source": "user_manual",
+      "selected_axis": "y"
+    },
+    "color_policy": "ignore",
+    "source_to_processing": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        -1.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  },
+  "files": {
+    "input.ply": "ceebef154af86bf4d3716352828602befc6b9f812096685c3ddd04319c13c02b",
+    "lego.glb": "bc1a020d18ac4df98eb782e014c2e430cf1d7bdb4e7a8156f234b21a915128fd",
+    "mesh.glb": "46fc7b505f2acce135e46430080be837a412fcfbf86fb63650bb9c214ce6353d",
+    "mesh.ply": "6ee8ef39c121735f8a8f0fc1045f5b8ac898c00f54eaca6f0e27ea22d6a69608",
+    "model.ldr": "76e001883cb922c0254ce8434f09b67de56f0de1ce5650e43c617b71c9ca712a",
+    "solver_result.json": "a8e1f85a7b93bc72993206ed82a002c4d1518d799c4e847f041d27c26b42a899",
+    "source.ply": "26df1fbb89b9a209667abee87865e057214eea1792da70452be0d0753ded2027"
+  }
+}

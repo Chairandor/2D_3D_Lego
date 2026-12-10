@@ -1,0 +1,27 @@
+{
+  "strategy": "bond",
+  "support": "table",
+  "shell": true,
+  "shape": [
+    18,
+    65,
+    90
+  ],
+  "solid_plate_cells": 41532,
+  "plate_cells": 12463,
+  "colour_counts": {
+    "4": 4001
+  },
+  "instructions_status": "not_run",
+  "layout_seconds_limit": 32.0,
+  "stability_seconds_limit": 36.0,
+  "model": "model.ldr",
+  "placement_seconds": 30.860000000000582,
+  "bricks": 4001,
+  "stability_status": "timeout",
+  "buildable": null,
+  "stable": null,
+  "components": 1,
+  "floating": 0,
+  "audit_seconds": 36.28100000000268
+}

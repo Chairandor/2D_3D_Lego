@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "flow": "ply_color",
+  "source": "input.ply",
+  "source_sha256": "895ad4e9d44cacafef3e73dfa9a438804175fa4ce43235c0b16efa844ed002ca",
+  "status": "partial",
+  "started": 0,
+  "ended": 0,
+  "assets": [
+    {
+      "id": "source",
+      "label": "原始彩色点云",
+      "path": "source.ply",
+      "kind": "points",
+      "stage": "source",
+      "stats": {
+        "点数": 50000
+      }
+    },
+    {
+      "id": "original",
+      "label": "下载原始输入",
+      "path": "input.ply",
+      "kind": "file",
+      "stage": "source"
+    },
+    {
+      "id": "mesh",
+      "label": "处理后 Mesh",
+      "path": "mesh.glb",
+      "kind": "mesh",
+      "stage": "mesh"
+    },
+    {
+      "id": "mesh_ply",
+      "label": "Mesh PLY",
+      "path": "mesh.ply",
+      "kind": "file",
+      "stage": "mesh"
+    },
+    {
+      "id": "texture",
+      "label": "贴图 Mesh",
+      "path": "textured.glb",
+      "kind": "mesh",
+      "stage": "texture"
+    },
+    {
+      "id": "atlas",
+      "label": "UV 贴图",
+      "path": "texture.png",
+      "kind": "image",
+      "stage": "texture"
+    },
+    {
+      "id": "lego",
+      "label": "Tiko 彩色 LEGO 预览",
+      "path": "lego.glb",
+      "kind": "mesh",
+      "stage": "lego",
+      "note": "按实际 LDraw 零件位置和色号显示，零件外形为简化预览。支撑和装配状态见下方。",
+      "stats": {
+        "零件": 9357,
+        "砖块连通块": 1,
+        "悬空砖": 0
+      }
+    },
+    {
+      "id": "solver_report",
+      "label": "求解报告",
+      "path": "solver_result.json",
+      "kind": "file",
+      "stage": "lego"
+    },
+    {
+      "id": "lego_ldr",
+      "label": "LDraw 原始砖布局",
+      "path": "model.ldr",
+      "kind": "file",
+      "stage": "lego"
+    }
+  ],
+  "stages": [
+    {
+      "id": "source",
+      "label": "原始输入",
+      "status": "complete"
+    },
+    {
+      "id": "mesh",
+      "label": "处理后 Mesh",
+      "status": "complete"
+    },
+    {
+      "id": "texture",
+      "label": "颜色与贴图",
+      "status": "complete"
+    },
+    {
+      "id": "lego",
+      "label": "LEGO 布局预览",
+      "status": "complete"
+    },
+    {
+      "id": "assembly",
+      "label": "装配验证未完成",
+      "status": "partial"
+    }
+  ],
+  "example": {
+    "id": "tiko64",
+    "label": "Tiko 彩色 · 64 studs",
+    "description": "Tiko · 彩色 PLY 重建、烘焙贴图并转 LEGO",
+    "workflows": [
+      "3d"
+    ]
+  },
+  "options": {
+    "source_unit_mm": 1.0,
+    "source_up_axis": "y",
+    "target_width_studs": 64,
+    "poisson_depth": 7,
+    "density_quantile": 0.005,
+    "quality": "direct",
+    "duration_seconds": 60.0,
+    "color": 4,
+    "instruction_mode": "layer"
+  },
+  "report": {
+    "legolization": {
+      "buildable": null,
+      "stable": null,
+      "instructions_status": "未生成",
+      "instruction_audit_valid": null,
+      "model_path": "model.ldr"
+    }
+  },
+  "files": {
+    "input.ply": "895ad4e9d44cacafef3e73dfa9a438804175fa4ce43235c0b16efa844ed002ca",
+    "lego.glb": "db73b8c601f1ad55728d1bc6b1a1a3a7eced4cf0e12950c8afc6c75cb2be04b0",
+    "mesh.glb": "c0a11621f97091fd2dda861466e3aa2c19e75f7de72cedd690af98fa12fdaddf",
+    "mesh.ply": "51c5b4f3f477fb4a50fb5fa590b161b42370112f46bf6c3a6a3c456c278ab2d1",
+    "model.ldr": "402d9443980e2a8fc309d3b211dab704801405163ef3f5323b32d49fece5aecd",
+    "solver_result.json": "ef2513bea8b8f56dc249300992438e1465c9b4fbbe9dacb706bc343c444ba108",
+    "source.ply": "2da0a80f6ce6462dae4f0cb05e25fb4035c40ceeb2c71063a49b7976dff51f15",
+    "texture.png": "28addab60ac220302086606047b5b49e2b0a4d839e30b9f315c3fea1861cb064",
+    "textured.glb": "8505939b29ece6951860b33ffe4d196b24bcddfd24368b326c6264b2c770a346"
+  }
+}

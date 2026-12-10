@@ -2366,7 +2366,7 @@ class Handler(BaseHTTPRequestHandler):
                         self.send_json(THREE_D.load(str(data.get("flow", "")), str(data.get("output", ""))))
                     elif self.path == "/api/3d/demo":
                         example_id = data.get("example_id")
-                        self.send_json(THREE_D.load_example(str(example_id)) if example_id
+                        self.send_json(THREE_D.load_example(str(example_id), str(data.get('workflow', '3d'))) if example_id
                                        else THREE_D.load_demo(str(data.get("flow", ""))))
                     elif self.path == "/api/3d/openmask/upload":
                         raw = base64.b64decode(str(data.get("data", "")), validate=True)

@@ -1,0 +1,9 @@
+*.glb binary
+*.ply binary
+*.stl binary
+*.ldr binary
+*.mpd binary
+*.png binary
+*.json text eol=lf
+*.md text eol=lf
+.gitattributes text eol=lf

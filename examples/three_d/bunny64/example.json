@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "flow": "stl",
+  "source": "input.stl",
+  "source_sha256": "f717379df9c360bc261562db05d79e7a46529547f2f10753a5121d00c871d9fb",
+  "status": "partial",
+  "started": 0,
+  "ended": 0,
+  "assets": [
+    {
+      "id": "source",
+      "label": "Bunny 原始 STL",
+      "path": "source.glb",
+      "kind": "mesh",
+      "stage": "source"
+    },
+    {
+      "id": "original",
+      "label": "下载原始输入",
+      "path": "input.stl",
+      "kind": "file",
+      "stage": "source"
+    },
+    {
+      "id": "mesh",
+      "label": "处理后 Mesh",
+      "path": "mesh.glb",
+      "kind": "mesh",
+      "stage": "mesh"
+    },
+    {
+      "id": "mesh_ply",
+      "label": "Mesh PLY",
+      "path": "mesh.ply",
+      "kind": "file",
+      "stage": "mesh"
+    },
+    {
+      "id": "lego",
+      "label": "Bunny LEGO 预览",
+      "path": "lego.glb",
+      "kind": "mesh",
+      "stage": "lego",
+      "note": "按实际 LDraw 零件位置和色号显示，零件外形为简化预览。支撑和装配状态见下方。",
+      "stats": {
+        "零件": 8206,
+        "砖块连通块": 918,
+        "悬空砖": 6711
+      }
+    },
+    {
+      "id": "solver_report",
+      "label": "求解报告",
+      "path": "solver_result.json",
+      "kind": "file",
+      "stage": "lego"
+    },
+    {
+      "id": "lego_ldr",
+      "label": "LDraw 原始砖布局",
+      "path": "model.ldr",
+      "kind": "file",
+      "stage": "lego"
+    }
+  ],
+  "stages": [
+    {
+      "id": "source",
+      "label": "原始输入",
+      "status": "complete"
+    },
+    {
+      "id": "mesh",
+      "label": "处理后 Mesh",
+      "status": "complete"
+    },
+    {
+      "id": "lego",
+      "label": "LEGO 布局预览",
+      "status": "complete"
+    },
+    {
+      "id": "assembly",
+      "label": "装配验证未完成",
+      "status": "partial"
+    }
+  ],
+  "example": {
+    "id": "bunny64",
+    "label": "Bunny · 64 studs",
+    "description": "Bunny · 原始 STL 转 LEGO",
+    "workflows": [
+      "3d"
+    ]
+  },
+  "options": {
+    "source_unit_mm": 1000.0,
+    "source_up_axis": "y",
+    "target_width_studs": 64,
+    "poisson_depth": 7,
+    "density_quantile": 0.005,
+    "quality": "direct",
+    "duration_seconds": 60.0,
+    "color": 4,
+    "instruction_mode": "layer"
+  },
+  "report": {
+    "legolization": {
+      "buildable": false,
+      "stable": null,
+      "instructions_status": "未生成",
+      "instruction_audit_valid": null,
+      "model_path": "model.ldr"
+    }
+  },
+  "files": {
+    "input.stl": "f717379df9c360bc261562db05d79e7a46529547f2f10753a5121d00c871d9fb",
+    "lego.glb": "6a961c8300fb5f1a661a397c4e27eafaeea7fbca01bf3db0171f30ef826f20e4",
+    "mesh.glb": "a80f39391690a69db6c3efa7729b8703b6ad2a7f270b62b1dcc3f2ce29794a6c",
+    "mesh.ply": "139c15a6f67e50f93a75d9e50889d7eb4ae5e2313114a3dd475765ea806a19d9",
+    "model.ldr": "54f382a1fa43bad6d7f3551c868b9d6b5c978d4260e55db9cc36eee094c64283",
+    "solver_result.json": "26ae3e13b9992ab5f5475d21cdfb957761450f1624981c160f9db2a1f2baf64d",
+    "source.glb": "a80f39391690a69db6c3efa7729b8703b6ad2a7f270b62b1dcc3f2ce29794a6c"
+  }
+}

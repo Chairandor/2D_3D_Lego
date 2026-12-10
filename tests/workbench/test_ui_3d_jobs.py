@@ -1,9 +1,11 @@
 """三条 3D 路径的状态恢复、文件边界、互斥与 HTTP 页面接入。"""
 
 import base64
+import hashlib
 from http.client import HTTPConnection
 import json
 from pathlib import Path
+import shutil
 import tempfile
 import threading
 import unittest
@@ -73,6 +75,62 @@ class ThreeDJobsTests(unittest.TestCase):
         self.assertFalse(self.controller.is_running())
         with self.assertRaises(ValueError):
             self.controller.load_example("../jackjack64")
+
+    def packaged_example(self):
+        folder = self.root / 'examples/three_d/jackjack64'
+        folder.mkdir(parents=True)
+        for name in ('input.ply', 'source.ply', 'lego.glb', 'model.ldr'):
+            (folder / name).write_bytes(name.encode())
+        data = dict(flow='ply_color', status='partial', source='input.ply', started=0, ended=0,
+                    example=dict(id='jackjack64', label='JackJack · 64 studs', workflows=['3d', 'scene']),
+                    assets=[dict(id='source', path='source.ply', kind='points'),
+                            dict(id='lego', path='lego.glb', kind='mesh')],
+                    options=dict(target_width_studs=64), report=dict(legolization=dict(model_path='model.ldr')),
+                    files={p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.iterdir()})
+        _write(folder / 'example.json', data)
+        return folder
+
+    def test_packaged_example_loads_without_dataset_solver_or_parts_library(self):
+        self.packaged_example()
+        shutil.rmtree(self.root / 'datasets')
+        with patch.object(self.controller, 'start', side_effect=AssertionError('must not solve')):
+            self.assertEqual(self.controller.bootstrap()['examples'][0]['id'], 'jackjack64')
+            result = self.controller.load_example('jackjack64')
+        self.assertTrue(Path(result['source']).is_file())
+        self.assertTrue(Path(result['source']).is_relative_to(self.controller.runs))
+        self.assertEqual(result['report']['legolization']['model_path'], str(Path(result['output']) / 'model.ldr'))
+        self.assertEqual(next(a for a in result['assets'] if a['id'] == 'lego')['kind'], 'mesh')
+        self.assertFalse(result['running'])
+        self.assertEqual(result['elapsed'], 0)
+
+    def test_packaged_scene_example_does_not_change_regular_selection(self):
+        self.packaged_example()
+        previous = {'ply_color': str(self.controller.runs / 'regular')}
+        _write(self.controller.runs / 'selection.json', previous)
+        result = self.controller.load_example('jackjack64', workflow='scene')
+        self.assertEqual(result['example']['id'], 'jackjack64')
+        self.assertEqual(json.loads((self.controller.runs / 'selection.json').read_text()), previous)
+
+    def test_packaged_example_can_move_to_another_computer_directory(self):
+        self.packaged_example()
+        self.controller.load_example('jackjack64')
+        with tempfile.TemporaryDirectory() as directory:
+            moved = Path(directory).resolve()
+            shutil.copytree(self.root / 'examples', moved / 'examples')
+            shutil.copytree(self.controller.runs, moved / 'runs/three_d')
+            result = ThreeDController(moved, moved).load_example('jackjack64')
+            self.assertTrue(Path(result['source']).is_relative_to(moved))
+            self.assertTrue(all(Path(a['path']).is_relative_to(moved) for a in result['assets']))
+
+    def test_packaged_example_rejects_corrupt_files_and_escaping_paths(self):
+        folder = self.packaged_example()
+        (folder / 'lego.glb').write_bytes(b'corrupted')
+        with self.assertRaisesRegex(ValueError, '校验失败'):
+            self.controller.load_example('jackjack64')
+        data = json.loads((folder / 'example.json').read_text(encoding='utf-8'))
+        data['source'] = '../outside.ply'
+        _write(folder / 'example.json', data)
+        self.assertEqual(self.controller.examples(), [])
 
     def test_mask_query_sort_uses_original_instance_columns(self):
         folder = self.root / "ui_uploads/openmask3d/0123456789abcdef"

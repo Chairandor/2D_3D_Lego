@@ -1,0 +1,13 @@
+{
+  "model": "model.ldr",
+  "source": "model.ldr",
+  "bricks": 9357,
+  "removed": 11,
+  "components": 1,
+  "floating": 0,
+  "stable": null,
+  "buildable": null,
+  "stability_status": "timeout",
+  "instructions_status": "not_run",
+  "seconds": 65.60899999999674
+}
