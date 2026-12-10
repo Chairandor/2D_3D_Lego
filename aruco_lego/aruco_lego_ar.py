@@ -202,6 +202,9 @@ def main():
             args.model, args.up_axis, fit_width, args.ldraw_dir, args.studio_colors)
         ready_meshes = load_lego_meshes(str(args.easter_ready), args.up_axis, fit_width,
                                       args.ldraw_dir, args.studio_colors) if args.easter_ready else None
+        if args.easter_ready:
+            for mesh in mesh_list + ready_meshes:
+                mesh.apply_transform(np.diag([-1., -1., 1., 1.]))
     except Exception as error:
         status['error'] = str(error)
         save_status()

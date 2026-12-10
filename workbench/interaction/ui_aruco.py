@@ -98,9 +98,9 @@ class ArucoService:
             if self._busy() and (self.phase != 'running' or self.board_mode):
                 raise RuntimeError('请先停止当前相机任务，再打开彩蛋。')
             models = self.root / 'aruco_lego' / 'easter_models'
-            long_model, ready_model = models / 'long.glb', models / 'qishoushi.glb'
+            long_model, ready_model = models / 'long.mpd', models / 'qishoushi.mpd'
             if not long_model.is_file() or not ready_model.is_file():
-                raise ValueError('彩蛋模型缺失，请放入 long.glb 和 qishoushi.glb。')
+                raise ValueError('彩蛋模型缺失，请放入 long.mpd 和 qishoushi.mpd。')
             resume = self._busy() and self.phase == 'running'
             saved = dict(model=self.model, preview_dir=self.preview_dir, live_dir=self.live_dir,
                          options=dict(self.options), resume=resume)
@@ -272,7 +272,7 @@ class ArucoService:
             command = self._camera_command(options, live)
             command += ['--model', str(self.model)]
             if self.easter_mode:
-                ready = self.root / 'aruco_lego/easter_models/qishoushi.glb'
+                ready = self.root / 'aruco_lego/easter_models/qishoushi.mpd'
                 ready_report = self.preview_dir / 'qishoushi/model.json'
                 if not ready_report.is_file() or hashlib.sha256(ready.read_bytes()).hexdigest() != json.loads(ready_report.read_text(encoding='utf-8'))['source_sha256']:
                     raise ValueError('起手式模型尚未准备完成，请重新载入彩蛋。')
@@ -395,7 +395,7 @@ class ArucoService:
             try:
                 camera = json.loads((self.live_dir / 'status.json').read_text(encoding='utf-8'))
                 if camera.get('easter', {}).get('active_model') == 'qishoushi':
-                    return self.root / 'aruco_lego/easter_models/qishoushi.glb', self.preview_dir / 'qishoushi'
+                    return self.root / 'aruco_lego/easter_models/qishoushi.mpd', self.preview_dir / 'qishoushi'
             except (OSError, ValueError):
                 pass
         return self.model, self.preview_dir

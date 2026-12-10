@@ -19,7 +19,7 @@ class ArucoInputTests(unittest.TestCase):
             models = root / 'aruco_lego/easter_models'
             models.mkdir(parents=True)
             for name in ('long', 'qishoushi'):
-                (models / (name + '.glb')).write_bytes(name.encode())
+                (models / (name + '.mpd')).write_bytes(name.encode())
             normal = root / 'normal.mpd'
             normal.write_bytes(b'normal')
             preview = root / 'normal-preview'
@@ -51,7 +51,7 @@ class ArucoInputTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             service = ArucoService(Path(directory))
             service.easter_mode = True
-            service.model = Path(directory) / 'long.glb'
+            service.model = Path(directory) / 'long.mpd'
             state = service.exit_easter()
             self.assertFalse(state['easter_mode'])
             self.assertEqual(state['model_name'], '')
@@ -63,7 +63,7 @@ class ArucoInputTests(unittest.TestCase):
             models = root / 'aruco_lego/easter_models'
             models.mkdir(parents=True)
             for name in ('long', 'qishoushi'):
-                (models / (name + '.glb')).write_bytes(name.encode())
+                (models / (name + '.mpd')).write_bytes(name.encode())
             service = ArucoService(root)
             with patch.object(service, '_launch') as launch, patch.object(service, '_dependency_args', return_value=[]):
                 service.select_easter()
@@ -81,8 +81,8 @@ class ArucoInputTests(unittest.TestCase):
                 service.live_dir.mkdir(parents=True)
                 (service.live_dir / 'status.json').write_text(json.dumps({'easter': {'active_model': 'qishoushi'}}))
                 self.assertEqual(service.asset('preview').read_bytes(), b'qishoushi')
-                self.assertEqual(service.status()['model_name'], 'qishoushi.glb')
-                self.assertEqual(service.asset('model'), models / 'qishoushi.glb')
+                self.assertEqual(service.status()['model_name'], 'qishoushi.mpd')
+                self.assertEqual(service.asset('model'), models / 'qishoushi.mpd')
 
     def test_reject_non_finite_and_fractional_camera_options(self) -> None:
         for key, value in [('marker_size_cm', 'nan'), ('fit_width_cm', 'inf'),

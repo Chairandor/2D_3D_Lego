@@ -17,6 +17,7 @@ def main() -> None:
     parser.add_argument('--ldraw-dir', default='')
     parser.add_argument('--studio-colors', default='')
     parser.add_argument('--easter-ready', type=Path)
+    parser.add_argument('--easter-preview', action='store_true')
     args = parser.parse_args()
     sys.path.insert(0, str(args.ar_root.resolve()))
     from aruco_lego_ar import load_lego_meshes
@@ -25,6 +26,9 @@ def main() -> None:
 
     digest = hashlib.sha256(args.model.read_bytes()).hexdigest()
     meshes = load_lego_meshes(str(args.model), 'y', 0.09, args.ldraw_dir, args.studio_colors)
+    if args.easter_ready or args.easter_preview:
+        for mesh in meshes:
+            mesh.apply_transform(np.diag([-1., -1., 1., 1.]))
     bounds = np.stack([mesh.bounds for mesh in meshes])
     lower, upper = bounds[:, 0].min(axis=0), bounds[:, 1].max(axis=0)
     scene = trimesh.Scene()
@@ -49,7 +53,7 @@ def main() -> None:
         import subprocess
         command = [sys.executable, __file__, '--ar-root', str(args.ar_root), '--model', str(args.easter_ready),
                    '--output', str(args.output / 'qishoushi'), '--ldraw-dir', args.ldraw_dir,
-                   '--studio-colors', args.studio_colors]
+                   '--studio-colors', args.studio_colors, '--easter-preview']
         subprocess.run(command, check=True)
     print('PREVIEW READY', flush=True)
 
