@@ -1709,7 +1709,7 @@ label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}input[type=
 .log-toggle button[aria-expanded=true]{background:#dfeade;color:#285a3f}
 </style></head>
 <body><div class="shell">
-<div class="hero"><div><h1>Vision2Brick</h1><p>将图片和 3D 模型变成积木，查看拼搭说明并进行 AR 预览。</p></div><div id="badge" class="badge">就绪</div></div>
+<div class="hero"><div><h1>Vision2Brick</h1><p>LEGO 模型创作与展示工作台</p></div><div id="badge" class="badge">就绪</div></div>
 <div class="grid"><section class="panel stage-console"><h2>输入与运行设置</h2>
 <label for="imagePath">输入图片</label>
 <div class="fileline"><input id="imagePath" type="text" value="__DEFAULT_IMAGE__" placeholder="上传图片，或填写服务器上的绝对路径"><button type="button" onclick="document.getElementById('file').click()">上传图片</button></div>
