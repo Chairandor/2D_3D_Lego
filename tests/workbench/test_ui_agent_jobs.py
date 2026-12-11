@@ -10,6 +10,7 @@ from unittest import mock
 
 from PIL import Image
 
+import workbench.agents.assistant_relay as assistant_relay
 import workbench.agents.ui_agent_jobs as ui_agent_jobs
 import workbench.agents.ui_assistant as ui_assistant
 import workbench.web.ui_revisions as ui_revisions
@@ -33,7 +34,8 @@ class _Response:
 
 class DefaultAssistantTests(unittest.TestCase):
     @mock.patch.dict("os.environ", {}, clear=True)
-    def test_unconfigured_and_stage_default_to_gpt(self) -> None:
+    @mock.patch.object(assistant_relay, "read_project_config", return_value={})
+    def test_unconfigured_and_stage_default_to_gpt(self, _read_config) -> None:
         self.assertEqual(ui_assistant.direct_models(), {"gpt-5.6-sol": "GPT-5.6 Sol"})
         self.assertFalse(ui_assistant.available())
         request = dict(run_dir=None, mode="stage", value="input", message="Test",
@@ -47,6 +49,27 @@ class DefaultAssistantTests(unittest.TestCase):
             self.assertTrue(ui_assistant.available())
             self.assertEqual(ui_assistant.chat(**request)["model"], "gpt-5.6-sol")
             self.assertEqual(relay.call_args.args[0], "gpt-5.6-sol")
+
+    @mock.patch.dict("os.environ", {}, clear=True)
+    def test_model_name_and_stage_follow_local_config_while_running(self) -> None:
+        request = dict(run_dir=None, mode="stage", value="input", message="Test",
+                       history=[], dispatch=mock.Mock())
+        with tempfile.TemporaryDirectory(dir=ROOT) as directory:
+            root = Path(directory)
+            config = root / "config.local.json"
+            with mock.patch.object(assistant_relay, "ROOT", root), \
+                 mock.patch.object(assistant_relay, "_last_file_model", assistant_relay.DEFAULT_CHAT_MODEL), \
+                 mock.patch.object(ui_assistant, "_relay", return_value={"content": "OK"}) as relay:
+                config.write_text(json.dumps({"ASSISTANT_RELAY_MODEL": "gpt-6-sol"}), encoding="utf-8")
+                self.assertEqual(ui_assistant.direct_models(), {"gpt-6-sol": "GPT-6 Sol"})
+                config.write_text(json.dumps({"ASSISTANT_RELAY_MODEL": "gpt-6.2-sol"}), encoding="utf-8")
+                self.assertEqual(ui_assistant.direct_models(), {"gpt-6.2-sol": "GPT-6.2 Sol"})
+                self.assertEqual(ui_assistant.chat(**request)["model"], "gpt-6.2-sol")
+                self.assertEqual(relay.call_args.args[0], "gpt-6.2-sol")
+                config.write_text("{", encoding="utf-8")
+                self.assertEqual(ui_assistant.direct_models(), {"gpt-6.2-sol": "GPT-6.2 Sol"})
+                with mock.patch.dict("os.environ", {"ASSISTANT_RELAY_MODEL": ""}):
+                    self.assertEqual(ui_assistant.direct_models(), ui_assistant.QWEN_MODELS)
 
 
 @mock.patch.dict("os.environ", {"ASSISTANT_RELAY_MODEL": "", "ASSISTANT_IMAGE_RELAY_MODEL": ""})

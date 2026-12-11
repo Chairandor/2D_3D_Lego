@@ -1,6 +1,8 @@
 # 流水线阶段助手（本机试用版）
 
-在项目目录运行 `scripts/launchers/pipeline_ui.bat`，打开 `http://127.0.0.1:7865/`。阶段助手默认显示 GPT‑5.6 Sol，使用前在环境变量或本机的 `configs/config.local.json` 中设置 `ASSISTANT_RELAY_BASE_URL` 和 `ASSISTANT_RELAY_API_KEY`，然后重启 UI。API 地址需使用 HTTPS，服务需支持 Responses API 和 `gpt-5.6-sol`。密钥只保存在本机配置或环境变量中。
+在项目目录运行 `scripts/launchers/pipeline_ui.bat`，打开 `http://127.0.0.1:7865/`。使用前在环境变量或本机的 `configs/config.local.json` 中设置 `ASSISTANT_RELAY_BASE_URL` 和 `ASSISTANT_RELAY_API_KEY`，然后重启 UI。API 地址需使用 HTTPS，服务需支持所选模型的 Responses API。密钥只保存在本机配置或环境变量中。
+
+在本机配置中修改 `ASSISTANT_RELAY_MODEL` 后，已打开的图片页会在下一次状态轮询时更新阶段助手的模型名和选项。直接选中的模型若已移除，会切换到新默认模型。已选的阶段仍然有效。启动时通过同名环境变量指定的模型优先于本机配置。
 
 右侧「阶段助手」可按阶段操作或直接与对话模型交流。要在 GPT 模式下自动修改透明底图或六视图，还需设置 `ASSISTANT_IMAGE_RELAY_MODEL` 和 `ASSISTANT_IMAGE_RELAY_API_KEY`，生成结果为独立的 PNG 修改版。LEGO 阶段可请求输入检查、构建、重拼、稳定性分析、修复、渲染、说明书和零件目录推断。3D 几何编辑由独立的 3D 修改助手处理。
 

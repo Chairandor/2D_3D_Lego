@@ -1147,6 +1147,7 @@ class PipelineController:
         else:
             data["stage_blocked"] = {action: "先打开可编辑的成果或上传图片" for action in stage_console.ACTIONS}
         data["assistant_available"] = ui_assistant.available()
+        data["assistant_models"] = ui_assistant.direct_models()
         data["lego_recommendation"] = self.lego_recommendation(None if opened else run_dir, running)
         return data
 
@@ -1771,7 +1772,7 @@ label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}input[type=
       <button class="picker-option" role="menuitemradio" data-mode="stage" data-value="orientation" onclick="selectAssistant(this)">方位校正</button>
       <button class="picker-option" role="menuitemradio" data-mode="stage" data-value="lego" onclick="selectAssistant(this)">LEGO 拼搭</button>
       <div class="picker-divider"></div><div class="picker-title">直接选对话模型 · 不指定阶段</div>
-      __ASSISTANT_MODELS__
+      <div id="assistantModelOptions">__ASSISTANT_MODELS__</div>
     </div>
     <div class="chat-actions"><button id="selectionButton" onclick="togglePicker()" aria-haspopup="menu" aria-expanded="false">__ASSISTANT_DEFAULT__ ▾</button><button id="stopAssistantJob" type="button" hidden onclick="stopAssistantJob()">停止任务</button><button id="resume3D" type="button" hidden onclick="resume3DResult()">继续编辑</button><button id="stop3D" type="button" hidden onclick="stop3DResult()">停止编辑</button><button id="sendChat" class="primary" onclick="sendChat()">发送 ↑</button></div>
   </div>
@@ -1964,7 +1965,40 @@ window.addEventListener('message',async e=>{
   }
 });
 function togglePicker(){const p=$('modelPicker');p.hidden=!p.hidden;$('selectionButton').setAttribute('aria-expanded',String(!p.hidden))}
-function selectAssistant(button){assistantSelection={mode:button.dataset.mode,value:button.dataset.value};$('selectionButton').textContent=button.textContent.trim()+' ▾';$('modelPicker').hidden=true;$('selectionButton').setAttribute('aria-expanded','false');document.querySelectorAll('.picker-option').forEach(b=>b.setAttribute('aria-checked',String(b===button)))}
+function selectAssistant(button, closePicker=true){
+  assistantSelection={mode:button.dataset.mode,value:button.dataset.value};
+  $('selectionButton').textContent=button.textContent.trim()+' ▾';
+  if(closePicker){
+    $('modelPicker').hidden=true;
+    $('selectionButton').setAttribute('aria-expanded','false');
+  }
+  document.querySelectorAll('.picker-option').forEach(b=>b.setAttribute('aria-checked',String(b===button)));
+}
+function updateAssistantModels(models){
+  const entries=Object.entries(models||{});
+  if(!entries.length)return;
+  const options=$('assistantModelOptions');
+  const current=[...options.children];
+  if(current.length===entries.length&&entries.every(([model,label],index)=>
+      current[index].dataset.value===model&&current[index].textContent===label))return;
+  const buttons=entries.map(([model,label])=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='picker-option';
+    button.dataset.mode='model';
+    button.dataset.value=model;
+    button.textContent=label;
+    button.setAttribute('role','menuitemradio');
+    button.setAttribute('aria-checked','false');
+    button.addEventListener('click',()=>selectAssistant(button));
+    return button;
+  });
+  options.replaceChildren(...buttons);
+  if(assistantSelection?.mode==='model'){
+    const selected=buttons.find(button=>button.dataset.value===assistantSelection.value)||buttons[0];
+    selectAssistant(selected,false);
+  }
+}
 selectAssistant(document.querySelector('.picker-option[data-mode="model"]'));
 function chatLine(role,text){const el=document.createElement('div');el.className='chat-line '+role;el.textContent=text;$('chatHistory').append(el);$('chatHistory').scrollTop=$('chatHistory').scrollHeight;return el}
 async function sendChat(){const message=$('chatInput').value.trim();if(!message)return;$('chatInput').value='';chatLine('user',message);const wait=chatLine('assistant','思考中……');$('sendChat').disabled=true;try{if(assistantSelection.value==='geometry_edit'){await api('/api/ai-edit/start',{instruction:message});wait.textContent='已提交 3D 模型修改，正在分析模型与指令……';poll3DEdit(wait);return}const d=await api('/api/assistant/chat',{run_dir:currentRunDir,mode:assistantSelection.mode,value:assistantSelection.value,message,history:chatTurns});wait.textContent=d.answer;chatTurns.push({role:'user',content:message},{role:'assistant',content:d.answer});if(d.job){assistantJobId=d.job.id;assistantJobLine=chatLine('assistant','任务已排队……');$('stopAssistantJob').hidden=false;pollAssistantJob()}}catch(e){wait.textContent=e.message}finally{$('sendChat').disabled=false}}
@@ -1999,7 +2033,7 @@ function openRevisionUpload(relative){revisionRelative=relative;const f=$('revis
 async function uploadRevision(input){const f=input.files[0];if(!f)return;const run=currentRunDir,relative=revisionRelative;try{const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(f)});await api('/api/revision/upload',{run_dir:run,relative,name:f.name,data});pendingChoice=null;artifactSignature=null;refresh()}catch(e){alert(e.message)}}
 $('artifacts').addEventListener('pointerdown',e=>{pointerStart={x:e.clientX,y:e.clientY}});
 $('artifacts').addEventListener('click',async e=>{const aiReset=e.target.closest('[data-ai-reset]');if(aiReset){await reset3DResult();return}const upload=e.target.closest('[data-upload]');if(upload){openRevisionUpload(upload.dataset.upload);return}const confirm=e.target.closest('[data-confirm]');if(confirm){const choice=pendingChoice;if(!choice)return;if(confirm.dataset.confirm==='no'){pendingChoice=null;artifactSignature=null;refresh();return}try{if(choice.ai_edit){await api(choice.version==='candidate'?'/api/ai-edit/accept':'/api/ai-edit/reset',{})}else{await api('/api/revision/choose',{run_dir:currentRunDir,relative:choice.relative,choice:choice.version})}pendingChoice=null;artifactSignature=null;refresh()}catch(err){alert(err.message)}return}if(e.target.closest('a,button'))return;const card=e.target.closest('.choice-card');if(!card)return;if(pointerStart&&Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)>6)return;pendingChoice={relative:card.dataset.relative,version:card.dataset.version,ai_edit:card.dataset.aiEdit==='1'};artifactSignature=null;refresh()});
-async function refresh(){if(window.uiMode&&window.uiMode!=='image')return;try{const r=await fetch('/api/status');const d=await r.json();currentRunDir=d.run_dir||'';const edit=d.ai_editor||{};$("resume3D").hidden=!edit.can_resume;$("stop3D").hidden=!edit.running;if(!formInitialized){$('imagePath').value=d.display_image||'';$('outputDir').value=d.display_output_dir||'';$('inputUploadPreview').hidden=true;if(d.display_image&&d.display_image.replaceAll('\\','/').includes('/ui_uploads/'))showInputPreview('/file?path='+encodeURIComponent(d.display_image),'已上传的输入图片');formInitialized=true}$('badge').textContent=(edit.running?edit.message:d.message)+((d.running||edit.running)?' · '+(edit.running?edit.elapsed:d.elapsed)+'s':'');renderConsole(d);showRecommendation(d.lego_recommendation);const notices=d.notices||[];$('notices').innerHTML=notices.map(n=>`<div class="notice ${n.level==='error'?'error':'warning'}">${esc(n.text)}</div>`).join('');$('log').textContent=(edit.running||edit.logs?edit.logs:d.logs)||'等待任务……';$('log').scrollTop=$('log').scrollHeight;$('runDir').textContent=d.display_output_dir||'尚未运行';$('elapsed').textContent=d.elapsed+' 秒';renderSteps(d.pipeline_state||{},d.artifacts||[]);renderArtifacts(d.artifact_groups||[], !!d.read_only_run);sendDetailVerification();polling=!!(d.running||edit.running);if(polling)setTimeout(refresh,1200)}catch(e){polling=false;$('badge').textContent='连接失败'}}
+async function refresh(){if(window.uiMode&&window.uiMode!=='image')return;try{const r=await fetch('/api/status');const d=await r.json();updateAssistantModels(d.assistant_models);currentRunDir=d.run_dir||'';const edit=d.ai_editor||{};$("resume3D").hidden=!edit.can_resume;$("stop3D").hidden=!edit.running;if(!formInitialized){$('imagePath').value=d.display_image||'';$('outputDir').value=d.display_output_dir||'';$('inputUploadPreview').hidden=true;if(d.display_image&&d.display_image.replaceAll('\\','/').includes('/ui_uploads/'))showInputPreview('/file?path='+encodeURIComponent(d.display_image),'已上传的输入图片');formInitialized=true}$('badge').textContent=(edit.running?edit.message:d.message)+((d.running||edit.running)?' · '+(edit.running?edit.elapsed:d.elapsed)+'s':'');renderConsole(d);showRecommendation(d.lego_recommendation);const notices=d.notices||[];$('notices').innerHTML=notices.map(n=>`<div class="notice ${n.level==='error'?'error':'warning'}">${esc(n.text)}</div>`).join('');$('log').textContent=(edit.running||edit.logs?edit.logs:d.logs)||'等待任务……';$('log').scrollTop=$('log').scrollHeight;$('runDir').textContent=d.display_output_dir||'尚未运行';$('elapsed').textContent=d.elapsed+' 秒';renderSteps(d.pipeline_state||{},d.artifacts||[]);renderArtifacts(d.artifact_groups||[], !!d.read_only_run);sendDetailVerification();polling=!!(d.running||edit.running);if(polling)setTimeout(refresh,1200)}catch(e){polling=false;$('badge').textContent='连接失败'}}
 refresh();setInterval(()=>{if(!polling)refresh()},5000);
 </script></body></html>"""
 

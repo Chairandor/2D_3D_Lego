@@ -57,15 +57,22 @@ def terminate_process_tree(process: object) -> None:
             pass
 
 
-def load_project_config(root: Path) -> None:
+def read_project_config(root: Path) -> dict | None:
     path = root / "configs" / "config.local.json"
     if not path.is_file():
         path = root / "config.local.json"
     if not path.is_file():
-        return
+        return None
     values = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(values, dict):
         raise ValueError("config.local.json must be a JSON object")
+    return values
+
+
+def load_project_config(root: Path) -> None:
+    values = read_project_config(root)
+    if values is None:
+        return
     allowed = {
         "UNITEX_HOST",
         "UNITEX_SSH_KEY",
@@ -118,7 +125,8 @@ def load_project_config(root: Path) -> None:
             raise ValueError(f"Unknown configuration option: {key}")
         if key == "UNITEX_EXECUTION" and value not in {"local", "ssh"}:
             raise ValueError("UNITEX_EXECUTION must be local or ssh")
-        if value is not None:
+        # The assistant reads its model on demand and honors explicit environment overrides.
+        if value is not None and key != "ASSISTANT_RELAY_MODEL":
             os.environ.setdefault(key, str(value))
 
     # pyldraw3 follows the XDG directory convention rather than an app-specific

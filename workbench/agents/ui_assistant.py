@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -23,10 +24,15 @@ QWEN_MODELS = {
 }
 
 
-def direct_models() -> dict[str, str]:
-    model = relay_model()
+def direct_models(model: str | None = None) -> dict[str, str]:
+    if model is None:
+        model = relay_model()
     if model:
-        return {model: "GPT-5.6 Sol" if model == assistant_relay.DEFAULT_CHAT_MODEL else model}
+        match = re.fullmatch(r"gpt-(\d+(?:\.\d+)*)(?:-(sol|astra|luna))?", model, re.IGNORECASE)
+        if match:
+            version, family = match.groups()
+            return {model: f"GPT-{version}" + (f" {family.title()}" if family else "")}
+        return {model: model}
     return QWEN_MODELS
 
 
@@ -60,14 +66,14 @@ STAGE_ARTIFACTS = {
 }
 
 
-def _context(run_dir: Path | None, mode: str, value: str) -> tuple[str, Path | None, str]:
+def _context(run_dir: Path | None, mode: str, value: str, models: dict[str, str]) -> tuple[str, Path | None, str]:
     if mode == "stage":
         if value not in STAGE_MODES:
             raise ValueError("无效的阶段")
         stage = value
         selected = f"当前目标阶段：{STAGE_MODES[stage]}。只讨论这一阶段及其上下游影响。"
     elif mode == "model":
-        if value not in direct_models():
+        if value not in models:
             raise ValueError("无效的对话模型")
         stage = ""
         selected = "用户直接选择对话模型；未指定阶段。修改对象不明确时先询问，不要猜。"
@@ -205,9 +211,10 @@ def chat(
     if not message or len(message) > 8_000:
         raise ValueError("消息应为 1–8000 个字符")
     relay = relay_model()
+    models = direct_models(relay)
     can_edit_images = not relay or image_relay_available()
-    model = next(iter(direct_models())) if mode == "stage" else value
-    context, image, stage = _context(run_dir, mode, value)
+    model = next(iter(models)) if mode == "stage" else value
+    context, image, stage = _context(run_dir, mode, value, models)
     image_policy = (
         "输入图片和六视图可看图分析，也可给修改建议。当前中转站未配置自动改图，"
         "用户要求实际改图时，请说明可手动上传修改版。"
