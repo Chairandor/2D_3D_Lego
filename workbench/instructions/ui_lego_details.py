@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -12,6 +13,22 @@ import urllib.parse
 from pathlib import Path
 
 _bom_lock = threading.Lock()
+MODEL_IMPORT_ERROR = "lego_model_import"
+
+
+class ModelImportError(RuntimeError):
+    """A model could not be imported by the native LEGO tools."""
+
+
+def model_import_error(output: str) -> str | None:
+    """Recognize model failures reported by the separate LEGO workers."""
+    if re.search(r"^(?:[\w.]+\.)?LdrawImportError: ", output, flags=re.MULTILINE):
+        if "colour is not in the solid palette" in output:
+            return "模型包含当前积木色板无法识别的零件颜色。"
+        return "模型的零件或布局无法完整读取。"
+    if "ValueError: 模型未完整严格导入" in output:
+        return "模型的零件或布局无法完整读取。"
+    return None
 
 
 def model_path(value: str, root: Path) -> Path:
@@ -82,7 +99,10 @@ def generate_bom(path: Path, python: Path, ldraw: Path) -> dict:
             timeout=120, env=env,
         )
         if result.returncode:
-            raise RuntimeError("零件统计生成失败：" + (result.stderr.strip() or result.stdout.strip())[-1600:])
+            output = result.stderr.strip() or result.stdout.strip()
+            if message := model_import_error(output):
+                raise ModelImportError(message)
+            raise RuntimeError("零件统计生成失败：" + output[-1600:])
         data = json.loads(result.stdout)
         if not isinstance(data.get("total"), list):
             raise RuntimeError("原生 BOM 未返回有效零件列表")

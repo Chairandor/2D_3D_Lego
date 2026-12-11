@@ -2598,6 +2598,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(result)
             else:
                 self.send_error(HTTPStatus.NOT_FOUND)
+        except ui_lego_details.ModelImportError as exc:
+            self.send_json({"error": str(exc), "error_code": ui_lego_details.MODEL_IMPORT_ERROR}, status=422)
         except (ValueError, RuntimeError, json.JSONDecodeError) as exc:
             self.send_json({"error": str(exc)}, status=400)
         except Exception as exc:  # noqa: BLE001

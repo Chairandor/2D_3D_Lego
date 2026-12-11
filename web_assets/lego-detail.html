@@ -45,6 +45,12 @@
 </section>
 <div id="message" class="loading" hidden></div>
 </div></main>
+<dialog id="modelCheckFault" aria-labelledby="modelCheckFaultTitle" aria-describedby="modelCheckFaultReason modelCheckFaultHint" style="width:min(440px,calc(100% - 32px));border:1px solid var(--line);border-radius:16px;padding:22px;background:var(--card);color:var(--ink)">
+  <h2 id="modelCheckFaultTitle" style="margin:0;font-size:19px">请先检查 LEGO 模型</h2>
+  <p id="modelCheckFaultReason"></p>
+  <p id="modelCheckFaultHint">返回模型详情菜单，点「验证并修复」，完成后再重试。</p>
+  <form method="dialog"><button class="generate" autofocus>知道了</button></form>
+</dialog>
 <script type="importmap">{"imports":{"three":"/static/three/three.module.js","three/addons/":"/static/three/addons/"}}</script>
 <script type="module" src="/static/lego-detail.js"></script>
 </body></html>

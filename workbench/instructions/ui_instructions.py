@@ -17,6 +17,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from workbench.common.project_config import venv_executable
+from workbench.instructions.ui_lego_details import MODEL_IMPORT_ERROR, model_import_error
 
 
 def digest(path: Path) -> str:
@@ -163,7 +164,10 @@ class InstructionService:
             summary = job.get("summary", "等待生成")
             if job.get("log") and job["state"] == "generating":
                 summary = self._progress(Path(job["log"]))
-            return {"state": job["state"], "summary": summary}
+            state = {"state": job["state"], "summary": summary}
+            if job.get("error_code"):
+                state["error_code"] = job["error_code"]
+            return state
         return {"state": "missing", "summary": "此模型还没有拼搭说明书"}
 
     def start(self, model: Path, title: str = "LEGO 模型") -> dict:
@@ -237,8 +241,11 @@ class InstructionService:
                 if self.cached(source_hash):
                     self._update(source_hash, state="complete")
                     return
-                detail = log.read_text(encoding="utf-8", errors="replace")[-1600:]
-                raise RuntimeError(f"说明书生成失败（退出码 {code}）：{detail}")
+                detail = log.read_text(encoding="utf-8", errors="replace")
+                if message := model_import_error(detail):
+                    self._update(source_hash, state="error", summary=message, error_code=MODEL_IMPORT_ERROR)
+                    return
+                raise RuntimeError(f"说明书生成失败（退出码 {code}）：{detail[-1600:]}")
         except Exception as exc:  # noqa: BLE001
             self._update(source_hash, state="error", summary=str(exc))
 

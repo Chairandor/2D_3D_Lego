@@ -9,6 +9,12 @@ import workbench.instructions.ui_lego_details as ui_lego_details
 
 
 class LegoDetailTests(unittest.TestCase):
+    def test_model_import_failure_is_distinguished_from_environment_errors(self):
+        failure = "Traceback (most recent call last):\nlegolization.ldraw_in.LdrawImportError: cannot import model\n"
+        self.assertIn("颜色", ui_lego_details.model_import_error(failure + "  colour is not in the solid palette"))
+        self.assertIn("布局", ui_lego_details.model_import_error(failure + "  unsupported part"))
+        self.assertIsNone(ui_lego_details.model_import_error("FileNotFoundError: LeoCAD is not installed"))
+
     def test_cache_is_invalidated_when_same_model_path_changes(self):
         with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[2]) as directory:
             model = Path(directory) / "model.mpd"

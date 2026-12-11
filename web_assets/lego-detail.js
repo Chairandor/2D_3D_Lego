@@ -23,6 +23,13 @@ let submittingVerification = false;
 let verificationError = '';
 const resetStepImage = mountInstructionPreview($('stepImage'), $('stepCanvas'), $('stepImageStatus'));
 
+function showModelCheckFault(result) {
+  if (result.error_code !== 'lego_model_import' || verification.state !== 'pending') return;
+  const dialog = $('modelCheckFault');
+  $('modelCheckFaultReason').textContent = result.error || result.summary;
+  if (!dialog.open) dialog.showModal();
+}
+
 function showPage(name) {
   if (name !== 'menu' && name !== 'message' && !data) return;
   currentPage = name;
@@ -131,7 +138,10 @@ async function loadInstructions(epoch, start = false) {
     } : {});
     const result = await response.json();
     if (currentPage !== 'instructions' || epoch !== instructionEpoch) return;
-    if (!response.ok) throw new Error(result.error || '读取说明书失败');
+    if (!response.ok) {
+      showModelCheckFault(result);
+      throw new Error(result.error || '读取说明书失败');
+    }
     if (result.state === 'missing') {
       instructionWaiting('正在启动说明书生成');
       return loadInstructions(epoch, true);
@@ -143,7 +153,8 @@ async function loadInstructions(epoch, start = false) {
       return;
     }
     instructionWaiting(result.summary, result.state === 'error');
-    if (result.state !== 'error') instructionTimer = setTimeout(() => loadInstructions(epoch), 1800);
+    if (result.state === 'error') showModelCheckFault(result);
+    else instructionTimer = setTimeout(() => loadInstructions(epoch), 1800);
   } catch (error) {
     if (currentPage === 'instructions' && epoch === instructionEpoch) instructionWaiting(error.message, true);
   }
@@ -200,7 +211,10 @@ async function exportParts() {
         title: $('title').textContent, thumbnails}),
     });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || '零件清单导出失败');
+    if (!response.ok) {
+      if (currentPage === 'product') showModelCheckFault(result);
+      throw new Error(result.error || '零件清单导出失败');
+    }
     const link = document.createElement('a');
     link.href = result.url;
     link.download = '零件清单.pdf';
@@ -226,7 +240,10 @@ async function generateBom() {
       method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({path: modelPath}),
     });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || '零件统计生成失败');
+    if (!response.ok) {
+      if (currentPage === 'product') showModelCheckFault(result);
+      throw new Error(result.error || '零件统计生成失败');
+    }
     data.bom = result.bom;
   } catch (error) {
     bomError = error.message;
@@ -257,6 +274,10 @@ function requestClose() {
   else showPage('menu');
 }
 document.addEventListener('keydown', (event) => {
+  if ($('modelCheckFault').open) {
+    if (event.key === 'Escape') event.stopPropagation();
+    return;
+  }
   if (event.key === 'Escape') requestClose();
   if (currentPage === 'instructions' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)) {
     if (event.key === 'ArrowRight') { event.preventDefault(); moveStep(1); }
