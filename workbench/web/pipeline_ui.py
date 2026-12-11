@@ -1667,7 +1667,7 @@ HTML = r"""<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>2D → 3D → LEGO · 控制台试验版</title>
+<title>Vision2Brick</title>
 <style>
 :root{--bg:#f4f1e8;--panel:#fffdf7;--ink:#23251f;--muted:#6d7166;--line:#d9d4c7;--yellow:#f2c94c;--red:#c84b3a;--green:#397a58;--blue:#345995}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#ece8dc,#f8f6ef 55%,#e7ecdf);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei",sans-serif}
@@ -1709,7 +1709,7 @@ label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}input[type=
 .log-toggle button[aria-expanded=true]{background:#dfeade;color:#285a3f}
 </style></head>
 <body><div class="shell">
-<div class="hero"><div><h1>2D → Hunyuan → UniTEX → LEGO</h1><p>本地实验控制台 · 阶段验收 · 断点续跑</p></div><div id="badge" class="badge">就绪</div></div>
+<div class="hero"><div><h1>Vision2Brick</h1><p>将图片和 3D 模型变成积木，查看拼搭说明并进行 AR 预览。</p></div><div id="badge" class="badge">就绪</div></div>
 <div class="grid"><section class="panel stage-console"><h2>输入与运行设置</h2>
 <label for="imagePath">输入图片</label>
 <div class="fileline"><input id="imagePath" type="text" value="__DEFAULT_IMAGE__" placeholder="上传图片，或填写服务器上的绝对路径"><button type="button" onclick="document.getElementById('file').click()">上传图片</button></div>
@@ -2007,7 +2007,6 @@ refresh();setInterval(()=>{if(!polling)refresh()},5000);
 # 三维面板复用同一工作台的 CSS、Three.js、本地文件服务与 LEGO 页面。
 THREE_D_HTML = (STATIC_ROOT / "three-pipeline.html").read_text(encoding="utf-8")
 HTML = HTML.replace('<body>', '<body data-default-mode="__DEFAULT_MODE__">', 1)
-HTML = HTML.replace('<h1>2D → Hunyuan → UniTEX → LEGO</h1>', '<h1>2D / 3D → LEGO</h1>', 1)
 HTML = HTML.replace('<div class="grid"><section class="panel stage-console">',
     '<div class="mode-switch"><button id="mode2dButton" type="button">图片 → 3D → LEGO</button><button id="mode3dButton" type="button">3D 文件 → LEGO</button></div>'
     + THREE_D_HTML + '<div id="imageWorkflow" class="grid"><section class="panel stage-console">', 1)
